@@ -42,7 +42,7 @@
   - Connect via the Connect page with Plex or Jellyfin; one‑server‑at‑a‑time model with clear conflict/none guards
   - **Plex:** Connect via URL/token or Stable Token (persistent); status monitoring and quick Apply‑to‑Plex actions
   - **Jellyfin:** Category Apply/Remove operations with plan summary; no global preroll. 
-  - Must have “Local Intros” plugin installed in Jellyfin.
+  — Must have “Local Intros” plugin installed in Jellyfin.
 
 - **Windows Experience**
   - One‑click installer with optional Windows Service and System Tray app
