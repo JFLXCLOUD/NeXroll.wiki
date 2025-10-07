@@ -1,7 +1,7 @@
 # NeXroll Wiki
 
 <div align="center">
-  <img src="https://github.com/JFLXCLOUD/NeXroll/blob/main/frontend/NeXroll_Logo_WHT.png?raw=true" alt="NeXroll Logo" width="500"/>
+  <img src="https://github.com/JFLXCLOUD/NeXroll/blob/main/NeXroll/frontend/NeXroll_Logo_WHT.png?raw=true" alt="NeXroll Logo" width="500"/>
   <br>
 </div>
 
