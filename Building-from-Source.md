@@ -1,342 +1,285 @@
-# Building from Source
-
-This guide covers building NeXroll from source code for maintainers and contributors.
+# NeXroll Build Instructions
 
 ## Prerequisites
 
-### Build Machine Requirements
+- Python 3.10+
+- Node.js 14+ and npm
+- NSIS 3+ (for installer)
+- PyInstaller
 
-- **Python 3.10+** (build-time only)
-- **Git** for cloning the repository
-- **NSIS 3.x** (`makensis` in PATH)
-- **PyInstaller** and dependencies
+## Quick Build (All-in-One)
 
-### Python Dependencies
+```powershell
+# From the NeXroll repository root directory
+cd NeXroll
 
-Install required packages:
+# 1. Clean up previous builds
+rm -r build\dist -Force -ErrorAction SilentlyContinue
+rm -r frontend\build -Force -ErrorAction SilentlyContinue
 
-```bash
-pip install pyinstaller pywin32 pystray Pillow
+# 2. Build frontend
+cd frontend
+npm install --legacy-peer-deps
+npm run build
+cd ..
+
+# 3. Build Python executables
+cd build
+pyinstaller --clean neXroll.spec
+pyinstaller --clean NeXrollService.spec
+pyinstaller --clean NeXrollTray.spec
+pyinstaller --clean setup_plex_token.spec
+cd ..
+
+# 4. Build installer
+& "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
 ```
 
-Or from requirements file if available:
+## Detailed Build Steps
 
-```bash
-pip install -r requirements.txt
+### Step 1: Build the Frontend
+
+The frontend must be built before creating the installers because the PyInstaller specs include the compiled frontend assets.
+
+```powershell
+cd NeXroll\frontend
+
+# Clean previous builds
+rm -r build -Force -ErrorAction SilentlyContinue
+
+# Install dependencies
+npm install --legacy-peer-deps
+
+# Build optimized production bundle
+npm run build
+
+cd ..
 ```
 
-## Repository Setup
+**Output:** `NeXroll/frontend/build/` directory with static assets
+
+### Step 2: Build Python Executables
+
+PyInstaller bundles the Python backend and frontend assets into standalone executables.
+
+```powershell
+cd NeXroll\build
+
+# Build each executable (runs can take 2-5 minutes each)
+pyinstaller --clean neXroll.spec        # Main application GUI
+pyinstaller --clean NeXrollService.spec # Windows Service
+pyinstaller --clean NeXrollTray.spec    # System Tray app
+pyinstaller --clean setup_plex_token.spec # Plex token setup tool
+
+cd ..
+```
+
+**Output:** `NeXroll/build/dist/` directory with:
+- `NeXroll.exe` - Main application
+- `NeXrollService.exe` - Windows service background component
+- `NeXrollTray.exe` - System tray application
+- `setup_plex_token.exe` - Plex authentication tool
+
+### Step 3: Build the Installer
+
+The NSIS installer must be run **from the NeXroll directory** (same location as `installer.nsi`).
+
+```powershell
+cd NeXroll
+
+# Build the installer
+& "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+```
+
+**Output:** `NeXroll/NeXroll_Installer_1.5.12.exe`
+
+## Important Notes
+
+### Working Directory Matters!
+
+The NSIS installer script uses relative paths. **You must run makensis from the NeXroll directory:**
+
+```powershell
+# ✅ CORRECT - Run from NeXroll directory
+cd C:\path\to\NeXroll
+& "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+
+# ❌ WRONG - Running from wrong directory causes "Package error" 
+cd C:\path\to
+& "C:\Program Files (x86)\NSIS\makensis.exe" NeXroll\installer.nsi
+```
+
+### File Structure Expected by NSIS
+
+```
+NeXroll/
+├── installer.nsi
+├── frontend/
+│   └── build/              ← Must be built first!
+│       ├── index.html
+│       ├── static/
+│       └── ...
+├── build/
+│   └── dist/               ← PyInstaller output
+│       ├── NeXroll.exe
+│       ├── NeXrollService.exe
+│       ├── NeXrollTray.exe
+│       └── setup_plex_token.exe
+├── NeXroll_ICON/
+│   ├── icon_1758297097_16x16.ico
+│   ├── icon_1758297097_32x32.ico
+│   └── ...
+└── start_windows.bat
+```
+
+### PyInstaller Spec Files
+
+The `.spec` files in `NeXroll/build/` configure how PyInstaller bundles the application. Key paths referenced:
+
+- `frontend/build/` - Frontend assets to include
+- `backend/` - Python backend modules
+- `version.py` - Version information
+
+**If you move files or change directory structure, update the spec files:**
+
+```python
+# In neXroll.spec, NeXrollService.spec, etc.
+datas=[
+    (os.path.join(frontend_dir, 'build'), 'frontend/build'),  # Frontend assets
+    (os.path.join(neXroll_dir, 'backend'), 'backend'),         # Backend code
+    (os.path.join(neXroll_dir, 'version.py'), '.'),            # Version info
+],
+```
+
+## Troubleshooting
+
+### Error: "Package error: required build artifact '.\build\dist\NeXroll.exe' not found"
+
+**Cause:** NSIS script not run from the NeXroll directory, or PyInstaller builds haven't been created yet.
+
+**Fix:** 
+1. Ensure you're in the `NeXroll/` directory
+2. Ensure all PyInstaller builds completed successfully
+3. Verify `build/dist/` directory exists with all executables
+
+```powershell
+# Check current directory
+pwd
+
+# Check dist files exist
+ls NeXroll\build\dist\*.exe
+```
+
+### Error: "Frontend build not found" (during PyInstaller)
+
+**Cause:** `npm run build` was skipped or failed.
+
+**Fix:**
+```powershell
+cd NeXroll\frontend
+npm run build
+cd ..
+```
+
+### PyInstaller Takes Very Long or Fails
+
+**Cause:** 
+- First build is slower (creating all caches)
+- Antivirus interference
+- Insufficient disk space
+
+**Fix:**
+- Add `NeXroll\build` directory to antivirus exclusions
+- Ensure 5+ GB free disk space
+- Run with `--clean` to force rebuild
+
+## Building on Different Machines
+
+When building on a new machine or in CI/CD:
 
 1. **Clone the repository:**
-
-```bash
-git clone https://github.com/JFLXCLOUD/NeXroll.git
-cd NeXroll
-```
-
-2. **Initialize submodules** (if any):
-
-```bash
-git submodule update --init --recursive
-```
-
-## Build Process
-
-### 1. Build Backend (PyInstaller)
-
-```bash
-py -m PyInstaller -y NeXroll\neXroll.spec
-```
-
-### 2. Build Service Wrapper
-
-```bash
-py -m PyInstaller -y NeXroll\NeXrollService.spec
-```
-
-### 3. Build Tray Application
-
-```bash
-py -m PyInstaller -y NeXroll\setup_plex_token.spec
-py -m PyInstaller -y NeXroll\NeXrollTray.spec
-```
-
-### 4. Build Installer (NSIS)
-
-```bash
-makensis NeXroll\installer.nsi
-```
-
-## Output Files
-
-After successful build, you'll find:
-
-- `dist\NeXroll.exe` - Main web application
-- `dist\NeXrollService.exe` - Windows Service wrapper
-- `dist\setup_plex_token.exe` - Token setup helper
-- `dist\NeXrollTray.exe` - System tray app
-- `NeXroll\NeXroll_Installer.exe` - Complete installer
-
-## Build Configuration
-
-### PyInstaller Specs
-
-The build process uses several `.spec` files:
-
-- `neXroll.spec` - Main application bundle
-- `NeXrollService.spec` - Service wrapper
-- `NeXrollTray.spec` - Tray application
-- `setup_plex_token.spec` - Token utility
-
-### NSIS Installer
-
-The `installer.nsi` script:
-
-- Creates the installer executable
-- Handles file copying and registry entries
-- Sets up Start Menu shortcuts
-- Configures Windows Service (optional)
-- Manages firewall rules
-
-## Development Builds
-
-### Running in Development Mode
-
-For development without PyInstaller:
-
-```bash
-# Install dependencies
-pip install -r requirements.txt
-
-# Run backend
-python NeXroll/backend/main.py
-
-# Or with uvicorn
-uvicorn NeXroll.backend.main:app --host 0.0.0.0 --port 9393
-```
-
-### Frontend Development
-
-The frontend is a built React application served by the backend. For development:
-
-```bash
-cd NeXroll/frontend
-npm install
-npm start  # Runs on port 3000
-```
-
-## Testing Builds
-
-### Pre-Release Testing
-
-1. **Install on clean Windows VM**
-2. **Test all installation options**
-3. **Verify Plex/Jellyfin connections**
-4. **Test preroll upload and management**
-5. **Check Windows Service functionality**
-6. **Validate system tray operations**
-
-### Automated Testing
-
-Run the test suite:
-
-```bash
-python -m pytest NeXroll/test_*.py
-```
-
-## Release Process
-
-### Version Management
-
-1. **Update version in code:**
-   - `NeXroll/version_info.txt`
-   - Backend version constant
-   - Frontend package.json
-
-2. **Update changelog:**
-   - `NeXroll/RELEASE_NOTES_vX.X.X.md`
-
-3. **Tag release:**
-   ```bash
-   git tag v1.4.6
-   git push origin v1.4.6
+   ```powershell
+   git clone https://github.com/JFLXCLOUD/NeXroll.git
+   cd NeXroll
    ```
 
-### GitHub Release
+2. **Install Python dependencies:**
+   ```powershell
+   pip install -r requirements.txt
+   ```
 
-1. **Create release on GitHub**
-2. **Upload installer executable**
-3. **Attach checksums file**
-4. **Write release notes**
+3. **Install NSIS:**
+   - Windows: Download from https://nsis.sourceforge.io/
+   - Make sure it's in `C:\Program Files (x86)\NSIS\`
 
-### Checksums
+4. **Run the build script** (use the Quick Build section above)
 
-Generate checksums for release verification:
+## Distributing Built Files
 
-```bash
-# Windows
-certutil -hashfile NeXroll_Installer.exe SHA256 > CHECKSUMS_v1.4.6.txt
+**For End Users:**
+- Distribute: `NeXroll_Installer_1.5.12.exe`
+- This is a self-contained installer that includes all necessary files
 
-# Linux/macOS
-sha256sum NeXroll_Installer.exe > CHECKSUMS_v1.4.6.txt
-```
+**For Developers (Portable):**
+- Include: `build/dist/` directory contents
+- Users can run `NeXroll.exe` directly without installation
+- Requires Python runtime dependencies already installed
 
-## Build Troubleshooting
+**For Docker/Containers:**
+- Use: `Dockerfile` (includes all Python/Node dependencies)
+- See: `DOCKER.md` for instructions
 
-### PyInstaller Issues
+## CI/CD Integration
 
-**Common errors:**
-- Missing dependencies: `pip install --upgrade pyinstaller`
-- Import errors: Check Python path and virtual environment
-- Large bundle size: Review included packages
-
-**Debug builds:**
-```bash
-py -m PyInstaller --debug=all NeXroll\neXroll.spec
-```
-
-### NSIS Issues
-
-**makensis not found:**
-- Install NSIS from https://nsis.sourceforge.io/
-- Add to system PATH
-- Use full path: `C:\Program Files (x86)\NSIS\makensis.exe`
-
-**Installer script errors:**
-- Check file paths in `.nsi` script
-- Verify all source files exist
-- Review NSIS documentation
-
-### Permission Issues
-
-**Windows build problems:**
-- Run command prompt as administrator
-- Check antivirus exclusions
-- Disable real-time protection during build
-
-### Memory Issues
-
-**Large builds failing:**
-- Increase virtual memory
-- Build components separately
-- Use `--onedir` instead of `--onefile` for debugging
-
-## Cross-Platform Considerations
-
-### Windows-Specific
-
-- Uses Windows-specific APIs for services and tray
-- Registry integration for installer
-- Windows Event Log integration
-
-### Path Handling
-
-- Proper handling of Windows/Unix path separators
-- UNC path support for network shares
-- Case-insensitive path matching on Windows
-
-## Contributing
-
-### Code Style
-
-- Follow PEP 8 for Python code
-- Use type hints where possible
-- Include docstrings for functions
-
-### Testing
-
-- Add unit tests for new features
-- Test on multiple Windows versions
-- Validate installer on clean systems
-
-### Documentation
-
-- Update this wiki for new features
-- Keep README.md current
-- Document API changes
-
-## Security Considerations
-
-### Build Security
-
-- Use trusted dependencies
-- Scan for vulnerabilities
-- Sign executables when possible
-
-### Runtime Security
-
-- Secure token storage
-- Proper permission handling
-- Input validation
-
-## Performance Optimization
-
-### Bundle Size
-
-- Minimize included dependencies
-- Use UPX compression
-- Strip debug information
-
-### Startup Time
-
-- Optimize imports
-- Use lazy loading where possible
-- Pre-compile Python bytecode
-
-## Advanced Topics
-
-### Custom Build Scripts
-
-Create automated build scripts:
-
-```batch
-@echo off
-echo Building NeXroll...
-
-py -m PyInstaller -y NeXroll\neXroll.spec
-if %errorlevel% neq 0 exit /b %errorlevel%
-
-py -m PyInstaller -y NeXroll\NeXrollService.spec
-if %errorlevel% neq 0 exit /b %errorlevel%
-
-py -m PyInstaller -y NeXroll\NeXrollTray.spec
-if %errorlevel% neq 0 exit /b %errorlevel%
-
-makensis NeXroll\installer.nsi
-if %errorlevel% neq 0 exit /b %errorlevel%
-
-echo Build completed successfully!
-```
-
-### CI/CD Integration
-
-Set up automated builds with GitHub Actions:
+To automate builds in GitHub Actions or similar:
 
 ```yaml
-name: Build
-on: [push, pull_request]
+- name: Build Frontend
+  run: |
+    cd NeXroll/frontend
+    npm install --legacy-peer-deps
+    npm run build
 
-jobs:
-  build:
-    runs-on: windows-latest
-    steps:
-    - uses: actions/checkout@v2
-    - name: Set up Python
-      uses: actions/setup-python@v2
-      with:
-        python-version: '3.10'
-    - name: Install dependencies
-      run: pip install pyinstaller pywin32
-    - name: Build
-      run: |
-        py -m PyInstaller -y NeXroll\neXroll.spec
-        py -m PyInstaller -y NeXroll\NeXrollService.spec
-        py -m PyInstaller -y NeXroll\NeXrollTray.spec
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v2
-      with:
-        name: build-artifacts
-        path: dist\
+- name: Build Executables
+  run: |
+    cd NeXroll/build
+    pyinstaller --clean neXroll.spec
+    pyinstaller --clean NeXrollService.spec
+    pyinstaller --clean NeXrollTray.spec
+    pyinstaller --clean setup_plex_token.spec
+
+- name: Build Installer
+  run: |
+    cd NeXroll
+    & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+
+- name: Upload Artifacts
+  uses: actions/upload-artifact@v3
+  with:
+    name: NeXroll-Installer
+    path: NeXroll/NeXroll_Installer_*.exe
 ```
 
-This ensures consistent, reproducible builds for every commit.
+## Version Updates
+
+To update the version number:
+
+1. **Update `NeXroll/version.py`:**
+   ```python
+   __version__ = "1.5.13"
+   ```
+
+2. **Update `NeXroll/installer.nsi`:**
+   ```nsis
+   !define APP_VERSION "1.5.13"
+   ```
+
+3. **Update frontend if needed:**
+   ```json
+   // NeXroll/frontend/package.json
+   "version": "1.5.13"
+   ```
+
+4. **Rebuild everything** following the Quick Build steps above
+
+The installer output file will automatically use the new version: `NeXroll_Installer_1.5.13.exe`
