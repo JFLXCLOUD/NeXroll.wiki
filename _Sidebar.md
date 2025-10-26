@@ -14,6 +14,7 @@
 - [[API Documentation]]
 - [[Docker]]
 - [[Building from Source]]
+- [[Running PyInstaller]]
 
 ## Support
 - [[Troubleshooting]]
