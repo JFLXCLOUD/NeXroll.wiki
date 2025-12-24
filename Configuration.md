@@ -1,159 +1,240 @@
 # Configuration
 
-This page covers advanced configuration options in NeXroll, including settings, path mappings, and external folder mapping.
+This guide covers all configuration options in NeXroll.
 
 ## Accessing Settings
 
-Access the Settings page from the top navigation bar in the NeXroll web UI.
+Go to the **Settings** tab in NeXroll to configure these options.
 
-## General Settings
+---
 
-### Preroll Storage
+## NeXroll Settings
 
-- **Storage Path**: The directory where NeXroll stores uploaded preroll videos
-- **Storage Usage**: Monitor disk usage of your preroll library
-- This is set during installation but can be changed if needed
+### Theme
 
-### UI Preferences
+Toggle between **Light Mode** and **Dark Mode** for the interface.
 
-- **Items per page**: Control pagination (default 20, max 50)
-- **View mode**: Grid or List view preferences
+### Timezone
 
-## Path Mappings (Plex)
+Set your local timezone to ensure schedules activate at the correct times.
 
-Path mappings translate local/UNC paths to Plex-compatible paths. This is crucial when NeXroll and Plex run on different machines or in containers.
+1. Select your timezone from the dropdown
+2. The setting saves automatically
 
-### UNC/Local → Plex Path Mappings
+**Important**: Schedules use this timezone for start/end times. If prerolls aren't activating when expected, check this setting.
 
-Define prefix pairs to translate paths:
+### Confirmation Dialogs
 
-1. Go to **Settings** → **UNC/Local → Plex Path Mappings**
-2. Click **Add Mapping**
-3. Enter:
-   - **Source Prefix**: The path as seen by NeXroll (e.g., `\\NAS\PreRolls` or `/data/prerolls`)
-   - **Destination Prefix**: The path as seen by Plex (e.g., `Z:\PreRolls` or `/mnt/nas/PreRolls`)
+Control whether NeXroll asks for confirmation before deleting items.
 
-**Examples:**
+| Setting | Behavior |
+|---------|----------|
+| **Enabled** | Prompts before deleting schedules, categories, prerolls |
+| **Disabled** | Deletes immediately without confirmation |
 
-| Scenario | Source Prefix | Destination Prefix |
-|----------|---------------|-------------------|
-| Plex on Windows (drive letter) | `\\NAS\PreRolls` | `Z:\PreRolls` |
-| Plex on Linux (host networking) | `\\NAS\PreRolls` | `/mnt/nas/PreRolls` |
-| Docker NeXroll → Windows Plex | `/data/prerolls` | `Z:\Prerolls` |
-| Windows NeXroll → Windows Plex | `C:\Prerolls` | `C:\Prerolls` |
+### Notifications
 
-**Rules:**
-- Longest-prefix matching wins
-- On Windows, source matching is case-insensitive
-- The separator (`\` or `/`) is inferred from the destination prefix
-- Translation applies to both "Apply to Plex" and Scheduler operations
+Control success and informational notifications.
 
-### Testing Translations
+| Setting | Behavior |
+|---------|----------|
+| **Enabled** | Shows all notifications (success, info, errors) |
+| **Disabled** | Only shows critical error messages |
 
-Use the **Test Translation** feature to validate your mappings:
+### Verbose Logging
 
-1. Enter a source path
-2. Click **Test Translation**
-3. Verify the output matches what Plex expects
+Enable detailed debug logging for troubleshooting.
 
-## External Folder Mapping
+When enabled:
+- Detailed scheduler activity is logged
+- Check browser console (F12) for frontend logs
+- Check application logs for backend activity
 
-Index existing preroll directories without moving files.
+---
 
-### Map Existing Preroll Folder
+## Plex Settings
 
-1. Go to **Settings** → **Map Existing Preroll Folder**
-2. Enter the folder path (local or UNC)
-3. Configure options:
-   - **Recursive**: Include subdirectories
-   - **Extensions**: File extensions to include (e.g., `.mp4,.avi,.mkv`)
-   - **Generate Thumbnails**: Create thumbnails for videos
-   - **Tags**: Add tags to imported prerolls
-4. Click **Dry Run** to preview what will be imported
-5. Click **Apply** to create entries
+### Genre-based Preroll Mapping
 
-**Important Notes:**
-- Files are marked as `managed=false`
-- This protects them from on-disk moves/deletes when editing metadata
-- Changes to primary category won't affect the physical files
+**⚠️ Experimental Feature**: Automatically apply prerolls based on the genre of what you're watching.
 
-## Media Server Settings
+#### Enable Genre Mapping
 
-### Plex Configuration
+1. Toggle **Enable Genre-based Preroll Mapping**
+2. Create mappings (e.g., Horror → Halloween category)
+3. When you play a horror movie, Halloween prerolls apply
 
-- **Server URL**: Your Plex server address
-- **Authentication Token**: Plex access token
-- **Stable Token**: Persistent token for cross-environment use
+#### Genre Settings
 
-### Jellyfin Configuration
+| Setting | Description |
+|---------|-------------|
+| **Genre Auto-Apply** | Master toggle for the feature |
+| **Allow genres to override schedules** | When checked, genre prerolls play even if a schedule is active |
+| **Genre Override TTL** | Seconds to wait before re-applying the same genre (prevents spam) |
 
-- **Server URL**: Your Jellyfin server address
-- **API Key**: Jellyfin access key
+#### Creating Genre Mappings
 
-**Note**: Only one server (Plex or Jellyfin) can be connected at a time.
+1. Enter a **Plex Genre** (e.g., "Horror", "Comedy", "Christmas")
+2. Select the **Target Category**
+3. Click **Create Mapping**
 
-## Scheduler Configuration
+#### Testing Genre Mappings
 
-### Schedule Settings
+- Enter genres in the test field
+- Click **Resolve** to see which category would match
+- Click **Apply Now** to immediately apply the matched category
 
-- **Active Schedules**: Enable/disable individual schedules
-- **Fallback Category**: Default category when no schedule is active
-- **Real-time Status**: Monitor scheduler activity
+### Path Mappings
 
-### Creating Schedules
+Configure path translation between NeXroll and Plex. Essential when they see files at different paths (common with Docker, NAS, or remote servers).
 
-1. Go to **Schedules** page
-2. Click **Create Schedule**
-3. Configure:
-   - Name and description
-   - Associated category
-   - Date/time ranges
-   - Recurrence patterns (daily, weekly, monthly)
-   - Priority (for overlapping schedules)
+See [Path Mappings](Path-Mappings) for detailed configuration.
 
-## Logging and Observability
+#### Adding Path Mappings
 
-### Log Locations
+1. Click **Add Row**
+2. Enter the **Local/UNC Prefix** (how NeXroll sees the path)
+3. Enter the **Plex Prefix** (how Plex sees the same files)
+4. Click **Save**
 
-- **Service Logs**: `%ProgramData%\NeXroll\logs\service.log`
-- **App Logs**: `%ProgramData%\NeXroll\logs\app.log`
-- **Tray Logs**: `%ProgramData%\NeXroll\logs\tray.log`
+#### Testing Path Mappings
 
-### Log Levels
+1. Enter local paths in the test area
+2. Click **Run Test**
+3. Verify the translated paths are correct for Plex
 
-Logs include various levels of detail for troubleshooting.
+---
 
-## Database
+## Backup & Restore
 
-- **Location**: `%ProgramData%\NeXroll\nexroll.db`
-- **Backup**: Regularly backup this SQLite database
-- **Migration**: Automatic schema updates on version upgrades
+### Database Backup
 
-## Performance Tuning
+Export all schedules, categories, sequences, and preroll metadata to JSON.
 
-### Thumbnail Generation
+1. Click **Download Database Backup**
+2. Save the `.json` file
 
-- Requires FFmpeg
-- Configurable quality settings
-- Background processing for large libraries
+This includes:
+- All categories and their settings
+- All schedules and sequences
+- Preroll metadata (not video files)
+- Genre mappings
+- Path mappings
 
-### API Rate Limiting
+### Files Backup
 
-- Built-in rate limiting for API endpoints
-- Configurable limits for high-traffic scenarios
+Export all preroll video files and thumbnails to ZIP.
 
-## Security Considerations
+1. Click **Download Files Backup**
+2. Save the `.zip` file (may be large)
 
-- Store tokens securely
-- Use HTTPS when possible
-- Regular token rotation for Plex
-- Firewall rules for port 9393
+### Restore from Backup
 
-## Troubleshooting Configuration
+1. Click **Choose File** under Restore
+2. Select your backup file:
+   - `.json` for database restore
+   - `.zip` for files restore
+3. Click **Restore**
 
-- **Path mapping issues**: Use "Test Translation" to verify
-- **Connection problems**: Check server URLs and tokens
-- **Permission errors**: Ensure NeXroll has access to storage paths
-- **Thumbnail failures**: Verify FFmpeg installation
+**Warning**: Restoring overwrites existing data. Back up current data first.
 
-For more help, see [[Troubleshooting]].
+---
+
+## Category Settings
+
+Each category has these settings (configured in the Categories tab):
+
+| Setting | Description |
+|---------|-------------|
+| **Name** | Category display name |
+| **Description** | Optional description |
+| **Plex Mode** | How Plex plays multiple prerolls: **Random** (shuffled) or **Sequential** (in order) |
+
+---
+
+## Schedule Settings
+
+Each schedule has these options (configured in the Schedules tab):
+
+| Setting | Description |
+|---------|-------------|
+| **Name** | Schedule display name |
+| **Category** | Which category's prerolls to use |
+| **Start/End Date** | When the schedule is active |
+| **Exclusive** | When active, only this schedule's prerolls play |
+| **Blend** | Combine with other active schedules |
+| **Priority** | Higher priority wins during overlap (1-10) |
+| **Enabled** | Toggle schedule on/off |
+
+### Schedule Modes Explained
+
+| Mode | Behavior |
+|------|----------|
+| **Exclusive** | This schedule takes over completely - no other prerolls play |
+| **Blend** | Prerolls from this schedule combine with other active schedules |
+
+---
+
+## Environment Variables
+
+These can be set when running NeXroll (especially useful for Docker):
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `SCHEDULER_INTERVAL` | How often to check schedules (seconds) | 60 |
+| `TZ` | Container timezone (Docker) | UTC |
+
+### Docker Example
+
+```yaml
+environment:
+  - TZ=America/New_York
+  - SCHEDULER_INTERVAL=60
+```
+
+---
+
+## Data Storage Locations
+
+### Docker
+
+When using the recommended volume mount:
+```
+/app/data/
+├── nexroll.db      # SQLite database
+├── prerolls/       # Uploaded preroll files
+└── thumbnails/     # Generated thumbnails
+```
+
+### Windows
+
+```
+C:\ProgramData\NeXroll\
+├── nexroll.db
+├── prerolls\
+└── thumbnails\
+```
+
+### Logs
+
+- **Docker**: View with `docker logs nexroll`
+- **Windows**: `C:\ProgramData\NeXroll\logs\`
+
+---
+
+## Tips
+
+### Backup Before Major Changes
+
+Always download a database backup before:
+- Updating NeXroll
+- Making bulk changes
+- Restoring from another backup
+
+### Test Path Mappings
+
+Use the Test Translation feature to verify paths before applying to Plex. Incorrect path mappings are the most common cause of "prerolls not playing" issues.
+
+### Check Timezone
+
+If schedules aren't activating when expected, verify your timezone setting matches your actual location.
