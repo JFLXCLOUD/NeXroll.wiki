@@ -19,7 +19,7 @@
 
 * [API Documentation](API)
 * [Troubleshooting](Troubleshooting)
-* [FAQ](Troubleshooting#faq)
+* [FAQ](FAQ)
 
 ### Links
 
