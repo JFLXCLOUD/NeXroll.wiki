@@ -1,33 +1,42 @@
 # Docker
 
-NeXroll can be run in Docker containers for easy deployment and management. Official images are available on Docker Hub.
+NeXroll can be run in Docker containers for easy deployment and management. Official images are available on Docker Hub with support for both AMD64 and ARM64 architectures.
 
 ## Official Images
 
 ```bash
-docker pull jbrns/nexroll:1.4.6
+# Latest version
+docker pull jbrns/nexroll:latest
+
+# Specific version
+docker pull jbrns/nexroll:1.9.6
 ```
 
-## Linux (Recommended: Host Networking)
+### Supported Architectures
+- `linux/amd64` - Intel/AMD servers, most VPS
+- `linux/arm64` - Raspberry Pi 4/5, Apple Silicon, ARM servers
 
-Use host networking for direct LAN access to Plex servers.
+## Quick Start
 
-### docker-compose.yml
+### docker-compose.yml (Recommended)
 
 ```yaml
 version: "3.8"
 services:
   nexroll:
-    image: jbrns/nexroll:1.4.6
-    network_mode: "host"
+    image: jbrns/nexroll:latest
+    container_name: nexroll
+    ports:
+      - "9393:9393"
     environment:
       - NEXROLL_PORT=9393
       - NEXROLL_DB_DIR=/data
       - NEXROLL_PREROLL_PATH=/data/prerolls
       - NEXROLL_SECRETS_DIR=/data
-      - TZ=UTC
+      - TZ=America/New_York
     volumes:
       - ./nexroll-data:/data
+      - /path/to/your/prerolls:/data/prerolls
     restart: unless-stopped
 ```
 
@@ -39,25 +48,72 @@ docker compose up -d
 # Access at http://YOUR_HOST:9393
 ```
 
-## All Platforms (Port Mapping)
+## Unraid Installation
 
-For Docker Desktop or when host networking isn't available.
+NeXroll is available in Unraid Community Applications.
 
-### docker-compose.yml
+1. Go to **Apps** in Unraid
+2. Search for **NeXroll**
+3. Click **Install**
+4. Configure paths:
+   - **Application Data**: `/mnt/user/appdata/nexroll`
+   - **Preroll Storage**: `/mnt/user/media/prerolls` (must be accessible by Plex/Jellyfin)
+5. Click **Apply**
+
+### Unraid Template Settings
+
+| Setting | Container Path | Host Path Example |
+|---------|---------------|-------------------|
+| WebUI Port | 9393 | 9393 |
+| Application Data | /data | /mnt/user/appdata/nexroll |
+| Preroll Storage | /data/prerolls | /mnt/user/media/prerolls |
+| Time Zone | TZ | America/New_York |
+
+## Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `NEXROLL_PORT` | Web UI port | 9393 |
+| `NEXROLL_DB_DIR` | Database and config directory | /data |
+| `NEXROLL_PREROLL_PATH` | Preroll storage directory | /data/prerolls |
+| `NEXROLL_SECRETS_DIR` | Secrets storage directory | /data |
+| `TZ` | Timezone (important for scheduling!) | UTC |
+| `PUID` | User ID for file permissions | 99 |
+| `PGID` | Group ID for file permissions | 100 |
+
+## Path Mappings (Critical for Plex/Jellyfin)
+
+For Plex/Jellyfin to find your preroll files, you must configure path mappings in Settings → Path Mappings.
+
+### Common Examples
+
+| Scenario | NeXroll Path | Plex/Jellyfin Path |
+|----------|--------------|-------------------|
+| Docker → Windows Plex (drive) | /data/prerolls | Z:\Prerolls |
+| Docker → Windows Plex (UNC) | /data/prerolls | \\\\NAS\Prerolls |
+| Docker → Linux Plex | /data/prerolls | /media/prerolls |
+| Unraid → Unraid Plex | /data/prerolls | /mnt/user/media/prerolls |
+
+### Testing Mappings
+
+Use **Settings → Test Translation** to verify paths before applying categories to Plex.
+
+## Linux Host Networking (Alternative)
+
+For better LAN device discovery, use host networking (Linux only):
 
 ```yaml
 version: "3.8"
 services:
   nexroll:
-    image: jbrns/nexroll:1.4.6
-    ports:
-      - "9393:9393"
+    image: jbrns/nexroll:latest
+    network_mode: "host"
     environment:
       - NEXROLL_PORT=9393
       - NEXROLL_DB_DIR=/data
       - NEXROLL_PREROLL_PATH=/data/prerolls
       - NEXROLL_SECRETS_DIR=/data
-      - TZ=UTC
+      - TZ=America/New_York
     volumes:
       - ./nexroll-data:/data
     restart: unless-stopped
@@ -69,41 +125,29 @@ services:
 
 ```bash
 mkdir -p ./nexroll-data
-docker run --name nexroll --rm -p 9393:9393 \
+docker run -d --name nexroll \
+  -p 9393:9393 \
   -e NEXROLL_DB_DIR=/data \
   -e NEXROLL_PREROLL_PATH=/data/prerolls \
   -e NEXROLL_SECRETS_DIR=/data \
-  -e TZ=UTC \
+  -e TZ=America/New_York \
   -v "$(pwd)/nexroll-data:/data" \
-  jbrns/nexroll:1.4.6
+  jbrns/nexroll:latest
 ```
 
 ### Windows PowerShell
 
 ```powershell
-mkdir nexroll-data | Out-Null
-docker run --name nexroll --rm -p 9393:9393 `
+mkdir nexroll-data -Force
+docker run -d --name nexroll `
+  -p 9393:9393 `
   -e NEXROLL_DB_DIR=/data `
   -e NEXROLL_PREROLL_PATH=/data/prerolls `
   -e NEXROLL_SECRETS_DIR=/data `
-  -e TZ=UTC `
+  -e TZ=America/New_York `
   -v "${PWD}\nexroll-data:/data" `
-  jbrns/nexroll:1.4.6
+  jbrns/nexroll:latest
 ```
-
-## Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `NEXROLL_PORT` | Web UI port | `9393` |
-| `NEXROLL_DB_DIR` | Database and config directory | `/data` |
-| `NEXROLL_PREROLL_PATH` | Preroll storage directory | `/data/prerolls` |
-| `NEXROLL_SECRETS_DIR` | Secrets storage directory | `/data` |
-| `TZ` | Timezone | `UTC` |
-| `NEXROLL_PLEX_URL` | Auto-connect Plex URL | - |
-| `NEXROLL_PLEX_TOKEN` | Auto-connect Plex token | - |
-| `NEXROLL_JELLYFIN_URL` | Auto-connect Jellyfin URL | - |
-| `NEXROLL_JELLYFIN_API_KEY` | Auto-connect Jellyfin API key | - |
 
 ## Connecting to Plex/Jellyfin
 
@@ -111,127 +155,91 @@ docker run --name nexroll --rm -p 9393:9393 `
 
 In the web UI Connect page:
 
-- **Method 3: Plex.tv Authentication** (Recommended)
-  - Auto-discovers reachable servers
-  - Saves credentials across environments
+- **Method 1**: Direct URL + Token (e.g., `http://192.168.1.100:32400`)
+- **Method 2**: Plex.tv Authentication (Recommended - auto-discovers servers)
 
 For Docker environments, Plex is typically at:
 - `http://host.docker.internal:32400` (Docker Desktop)
-- `http://172.17.0.1:32400` (Linux bridge)
-- Use default gateway detection
+- `http://172.17.0.1:32400` (Linux bridge network)
+- Use your Plex server's LAN IP for host networking
 
 ### Jellyfin Connection
 
-Enter your Jellyfin server details:
-- URL: `http://host.docker.internal:8096` or LAN IP
-- API Key: From Jellyfin Dashboard → Advanced → API Keys
+1. Enter your Jellyfin server URL: `http://192.168.1.100:8096`
+2. Create an API Key in Jellyfin: Dashboard → Advanced → API Keys
+3. Enter the API Key in NeXroll
 
-## Path Mappings
+**Note**: Jellyfin requires the "Local Intros" plugin for preroll support.
 
-Critical for Plex to find preroll files in Docker.
+## Updating
 
-### Common Examples
+```bash
+# Pull latest image
+docker pull jbrns/nexroll:latest
 
-| Scenario | Local Path | Plex Path |
-|----------|------------|-----------|
-| Docker → Windows Plex (drive) | `/data/prerolls` | `Z:\Prerolls` |
-| Docker → Windows Plex (UNC) | `/data/prerolls` | `\\NAS\Prerolls` |
-| Docker → Linux Plex | `/data/prerolls` | `/media/prerolls` |
-| Windows → Windows Plex | `C:\Prerolls` | `C:\Prerolls` |
+# Recreate container
+docker compose up -d --force-recreate
 
-### Testing Mappings
+# Or with docker run
+docker stop nexroll
+docker rm nexroll
+# Run the docker run command again
+```
 
-Use Settings → "Test Translation" to verify paths before applying categories.
+## Troubleshooting
+
+### Cannot Connect to Plex
+- Use host networking when possible
+- Try `http://host.docker.internal:32400` (Docker Desktop)
+- Check Docker network settings
+- Verify Plex allows connections from Docker's IP range
+
+### Permission Errors
+```bash
+# Linux: Fix volume permissions
+sudo chown -R 1000:1000 ./nexroll-data
+
+# Or run as current user
+docker run --user $(id -u):$(id -g) ...
+```
+
+### Schedules Running at Wrong Time
+- **Set your timezone!** Use the `TZ` environment variable
+- Example: `TZ=America/New_York`, `TZ=Europe/London`
+- List of timezones: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+
+### ARM64 Issues
+- NeXroll supports ARM64 as of v1.9.6
+- If you see "no matching manifest for linux/arm64", update to the latest image
+
+### Port Already in Use
+- Change host port: `-p 9394:9393`
+- Check for other services: `docker ps`
 
 ## Volume Management
 
 ### Persistent Data
 
-Mount a host directory to `/data` for persistence:
-
-```yaml
-volumes:
-  - /host/path/nexroll-data:/data
-```
-
-This stores:
+The `/data` volume stores:
 - SQLite database (`nexroll.db`)
-- Preroll files
+- Preroll files (if using default path)
 - Thumbnails
-- Configuration files
+- Encrypted credentials
 
-### Permissions
-
-Ensure the container can write to mounted volumes:
+### Backup
 
 ```bash
-# Linux
-sudo chown -R 1000:1000 ./nexroll-data
+# Stop container
+docker stop nexroll
 
-# Or run container as current user
-docker run --user $(id -u):$(id -g) ...
+# Backup data
+tar -czvf nexroll-backup.tar.gz ./nexroll-data
+
+# Restart
+docker start nexroll
 ```
 
-## Networking Considerations
-
-### Host Networking (Recommended)
-
-```yaml
-network_mode: "host"
-```
-
-- Direct access to LAN devices
-- No port conflicts
-- Better performance
-- Linux only (not Docker Desktop)
-
-### Port Mapping
-
-```yaml
-ports:
-  - "9393:9393"
-```
-
-- Works on all platforms
-- May have NAT/firewall issues
-- Plex discovery can be tricky
-
-## Troubleshooting Docker
-
-### Cannot Connect to Plex
-
-- Use host networking when possible
-- Try `http://host.docker.internal:32400`
-- Check Docker network settings
-- Verify Plex firewall rules
-
-### Permission Errors
-
-- Check volume mount permissions
-- Use `--user` flag if needed
-- Ensure host directory is writable
-
-### Port Already in Use
-
-- Change host port mapping: `"9394:9393"`
-- Stop other services using port 9393
-- Use `docker ps` to check running containers
-
-### Slow Performance
-
-- Use host networking
-- Ensure adequate CPU/memory allocation
-- Check disk I/O on mounted volumes
-
-### FFmpeg Issues
-
-- FFmpeg is included in the Docker image
-- If missing, check image version
-- Verify container has sufficient resources
-
-## Docker Compose Examples
-
-### Full Stack with Plex
+## Full Stack Example with Plex
 
 ```yaml
 version: "3.8"
@@ -241,15 +249,16 @@ services:
     network_mode: "host"
     volumes:
       - ./plex-config:/config
-      - ./plex-media:/media
+      - ./media:/media
     environment:
       - PUID=1000
       - PGID=1000
     restart: unless-stopped
 
   nexroll:
-    image: jbrns/nexroll:1.4.6
-    network_mode: "host"
+    image: jbrns/nexroll:latest
+    ports:
+      - "9393:9393"
     environment:
       - NEXROLL_PORT=9393
       - NEXROLL_DB_DIR=/data
@@ -257,64 +266,8 @@ services:
       - TZ=America/New_York
     volumes:
       - ./nexroll-data:/data
+      - ./media/prerolls:/data/prerolls
     depends_on:
       - plex
     restart: unless-stopped
 ```
-
-### With Traefik Reverse Proxy
-
-```yaml
-version: "3.8"
-services:
-  nexroll:
-    image: jbrns/nexroll:1.4.6
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.nexroll.rule=Host(`nexroll.example.com`)"
-      - "traefik.http.routers.nexroll.entrypoints=websecure"
-      - "traefik.http.routers.nexroll.tls.certresolver=letsencrypt"
-    environment:
-      - NEXROLL_PORT=9393
-    volumes:
-      - ./nexroll-data:/data
-    restart: unless-stopped
-```
-
-## Updating Docker Images
-
-```bash
-# Pull latest image
-docker pull jbrns/nexroll:latest
-
-# Update running container
-docker compose pull
-docker compose up -d
-
-# Or with zero downtime
-docker compose up -d --scale nexroll=2 --no-deps nexroll
-docker compose up -d --scale nexroll=1 --no-deps nexroll
-```
-
-## Building Custom Images
-
-For development or custom builds:
-
-```dockerfile
-FROM jbrns/nexroll:latest
-
-# Add custom prerolls
-COPY ./my-prerolls /data/prerolls
-
-# Custom configuration
-COPY ./config.json /data/config.json
-
-# Expose port
-EXPOSE 9393
-```
-
-Build and run:
-
-```bash
-docker build -t my-nexroll .
-docker run -p 9393:9393 -v ./data:/data my-nexroll
