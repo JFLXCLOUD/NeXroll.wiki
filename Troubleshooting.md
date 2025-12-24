@@ -1,285 +1,239 @@
 # Troubleshooting
 
-This page covers common issues and their solutions when using NeXroll.
-
-## Installation Issues
-
-### Installer Fails to Run
-
-**Symptoms:** Installer won't start or shows error messages.
-
-**Solutions:**
-- Run installer as administrator
-- Disable antivirus temporarily during installation
-- Check Windows Event Viewer for detailed error messages
-- Ensure .NET Framework is installed (usually included with Windows)
-
-### FFmpeg Not Found
-
-**Symptoms:** Thumbnails not generated, errors about missing FFmpeg.
-
-**Solutions:**
-- Re-run installer and select "Install FFmpeg via winget"
-- Manually install FFmpeg and ensure it's in PATH
-- Check FFmpeg installation: `ffmpeg -version`
-
-### Service Installation Fails
-
-**Symptoms:** Windows Service option fails during installation.
-
-**Solutions:**
-- Ensure administrator privileges
-- Check if another NeXroll service is already installed
-- Use `NeXrollService.exe remove` to clean up previous installations
+Common issues and solutions for NeXroll.
 
 ## Connection Issues
 
 ### Cannot Connect to Plex
 
-**Symptoms:** "Failed to connect to Plex server" error.
+**Symptoms:**
+- "Connection failed" error
+- Timeout when trying to connect
 
 **Solutions:**
-- Verify Plex server URL and port (usually 32400)
-- Ensure Plex token is valid
-- Check network connectivity between NeXroll and Plex
-- Try using stable token method
-- Use `/plex/probe` endpoint to diagnose connectivity
 
-### Jellyfin Connection Issues
+1. **Check Plex URL format:**
+   - Correct: `http://192.168.1.100:32400`
+   - Wrong: `http://192.168.1.100:32400/` (trailing slash)
+   - Wrong: `192.168.1.100:32400` (missing http://)
 
-**Symptoms:** Cannot connect to Jellyfin server.
+2. **Docker users - Check network:**
+   - Try `http://host.docker.internal:32400` (Docker Desktop)
+   - Try `http://172.17.0.1:32400` (Linux bridge)
+   - Use host's LAN IP: `http://192.168.1.X:32400`
 
-**Solutions:**
-- Verify Jellyfin server URL and API key
-- Ensure Jellyfin API key has sufficient permissions
-- Check network connectivity
+3. **Verify Plex is running:**
+   ```bash
+   curl http://YOUR_PLEX_IP:32400/identity
+   ```
 
-## Preroll Issues
+4. **Check firewall:**
+   - Ensure port 32400 is accessible
+   - Windows Firewall may block connections
 
-### Thumbnails Not Generated
+5. **Token issues:**
+   - Re-authenticate via Plex.tv method
+   - Generate a new token from Plex settings
 
-**Symptoms:** Prerolls upload but no thumbnails appear.
-
-**Solutions:**
-- Install FFmpeg (see Installation Issues above)
-- Check FFmpeg path in system diagnostics
-- Re-upload the preroll after FFmpeg installation
-- Check logs for FFmpeg errors
-
-### Prerolls Not Applying to Plex
-
-**Symptoms:** Category applied but no prerolls in Plex.
+### Cannot Connect to Jellyfin
 
 **Solutions:**
-- Verify Plex connection status
-- Check path mappings in Settings
-- Use "Test Translation" to verify path mappings
-- Ensure preroll files are accessible to Plex
-- Check Plex server logs
 
-### External Folder Mapping Issues
+1. **Check URL format:**
+   - Correct: `http://192.168.1.100:8096`
+   
+2. **Verify API Key:**
+   - Dashboard → Advanced → API Keys
+   - Create a new key specifically for NeXroll
 
-**Symptoms:** Cannot map existing preroll directories.
+3. **Install Local Intros plugin:**
+   - Jellyfin requires this plugin for preroll support
+   - Dashboard → Plugins → Catalog → Local Intros
+
+## Scheduling Issues
+
+### Schedules Running at Wrong Time
+
+**Cause:** Timezone mismatch (especially in Docker)
+
+**Solution:**
+
+Set the `TZ` environment variable:
+
+```yaml
+environment:
+  - TZ=America/New_York
+```
+
+Common timezone values:
+- `America/New_York`
+- `America/Los_Angeles`
+- `America/Chicago`
+- `Europe/London`
+- `Europe/Paris`
+- `Asia/Tokyo`
+- `Australia/Sydney`
+
+Full list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+
+### Schedule Not Activating
+
+1. **Check Enabled toggle**: Must be ON
+2. **Verify date range**: Current date must be within range
+3. **Check time range**: If set, current time must be within range
+4. **Verify timezone**: See above
+
+### Prerolls Not Updating in Plex
+
+1. **Check scheduler status** on Dashboard
+2. **Verify path mappings** are correct
+3. **Manually test** with "Apply to Plex" button
+4. **Check Plex connection** is still valid
+
+## Docker Issues
+
+### "No matching manifest for linux/arm64"
+
+**Cause:** Using an old image that doesn't support ARM64
+
+**Solution:** Update to v1.9.6 or later:
+```bash
+docker pull jbrns/nexroll:latest
+```
+
+### Permission Denied Errors
+
+**Solution (Linux):**
+```bash
+sudo chown -R 1000:1000 ./nexroll-data
+```
+
+**Or run as current user:**
+```bash
+docker run --user $(id -u):$(id -g) ...
+```
+
+### Container Keeps Restarting
+
+Check logs:
+```bash
+docker logs nexroll
+```
+
+Common causes:
+- Port already in use
+- Volume mount permissions
+- Missing environment variables
+
+### Old Version Still Running After Pull
+
+Docker caches images locally. Force a fresh pull:
+
+```bash
+docker compose down
+docker image rm jbrns/nexroll:latest
+docker pull jbrns/nexroll:latest
+docker compose up -d
+```
+
+## Path Mapping Issues
+
+### Prerolls Not Playing
+
+1. **Test translation**: Settings → Test Translation
+2. **Verify Plex can access** the translated path
+3. **Check permissions**: Can Plex read the files?
+
+### UNC Paths Not Working
+
+Windows services may not access network shares.
 
 **Solutions:**
-- Ensure read permissions on the source directory
-- Check UNC path format (use `\\server\share` format)
-- Verify file extensions are supported
-- Try Dry Run first to preview what will be imported
+- Use mapped drive letters (Z:\) instead of UNC (\\\\NAS\)
+- Run Plex service as a user with network access
+- Use local paths
 
-## Performance Issues
+## Upload Issues
 
-### Slow Thumbnail Generation
+### Upload Fails
 
-**Symptoms:** Thumbnails take long time to generate.
+1. **Check file size**: Very large files may timeout
+2. **Check disk space**: Ensure adequate storage
+3. **Check permissions**: NeXroll needs write access to preroll folder
 
-**Solutions:**
-- Install FFmpeg for faster processing
-- Reduce video file sizes
-- Process thumbnails in batches
+### Thumbnails Not Generating
 
-### High CPU/Memory Usage
-
-**Symptoms:** NeXroll uses excessive system resources.
+**Cause:** FFmpeg issue
 
 **Solutions:**
-- Reduce concurrent operations
-- Check for memory leaks in logs
-- Restart NeXroll service
-- Monitor system resources during operations
+- **Docker**: FFmpeg is included, check container logs
+- **Windows**: Installer should install FFmpeg via winget
+- **Manual**: Install FFmpeg and ensure it's in PATH
 
-## Scheduler Issues
+## UI Issues
 
-### Schedules Not Running
+### Page Not Loading
 
-**Symptoms:** Scheduled preroll changes don't happen.
+1. **Check NeXroll is running**: 
+   - Docker: `docker ps`
+   - Windows: Check Services or System Tray
 
-**Solutions:**
-- Check scheduler status: `GET /scheduler/status`
-- Verify schedule dates and times
-- Check system timezone settings
-- Review scheduler logs
-- Manually trigger: `POST /scheduler/run-now`
+2. **Check port**: Default is 9393
+   - Try http://localhost:9393
+   - Try http://YOUR_IP:9393
 
-### Wrong Prerolls Applied
+3. **Clear browser cache**: Hard refresh (Ctrl+Shift+R)
 
-**Symptoms:** Unexpected prerolls playing.
+### Settings Not Saving
 
-**Solutions:**
-- Check active schedules and priorities
-- Verify category contents
-- Check fallback category settings
-- Review scheduler logs
+1. **Check permissions**: Can NeXroll write to data directory?
+2. **Check disk space**: Database needs room to grow
+3. **Check logs**: Look for write errors
 
-## System Tray Issues
-
-### Tray Icon Not Visible
-
-**Symptoms:** System tray icon missing after installation.
-
-**Solutions:**
-- Run "NeXroll Tray" from Start Menu
-- Check if tray app is running in Task Manager
-- Reinstall or repair installation
-- Check Windows notification area settings
-
-### Tray Menu Not Working
-
-**Symptoms:** Clicking tray icon does nothing.
-
-**Solutions:**
-- Restart tray application
-- Check tray app logs
-- Reinstall tray component
-
-## Windows Service Issues
+## Windows-Specific Issues
 
 ### Service Won't Start
 
-**Symptoms:** "Service did not respond in time" error.
+1. **Check Event Viewer**: Windows Logs → Application
+2. **Run as Administrator**: Installer requires admin rights
+3. **Check port availability**: `netstat -an | findstr 9393`
 
-**Solutions:**
-- Stop any running NeXroll.exe processes
-- Check service logs: `%ProgramData%\NeXroll\logs\service.log`
-- Verify port 9393 is not in use
-- Try starting service manually
+### Firewall Blocking Access
 
-### Service Crashes
+The installer creates a firewall rule, but if missing:
 
-**Symptoms:** Service stops unexpectedly.
+```powershell
+New-NetFirewallRule -DisplayName "NeXroll" -Direction Inbound -Port 9393 -Protocol TCP -Action Allow
+```
 
-**Solutions:**
-- Check service logs for error details
-- Verify all dependencies are installed
-- Check system event logs
-- Try running as portable app first
+### System Tray Not Appearing
 
-## Web UI Issues
-
-### Cannot Access Web Interface
-
-**Symptoms:** http://localhost:9393 not accessible.
-
-**Solutions:**
-- Verify NeXroll is running
-- Check if port 9393 is blocked by firewall
-- Try different browser
-- Check for proxy settings
-- Verify service is listening on correct port
-
-### UI Not Loading Properly
-
-**Symptoms:** Web interface shows errors or blank page.
-
-**Solutions:**
-- Clear browser cache
-- Try incognito/private mode
-- Check browser console for JavaScript errors
-- Restart NeXroll service
-- Check frontend asset loading
-
-## File System Issues
-
-### Permission Errors
-
-**Symptoms:** Cannot write to preroll directories.
-
-**Solutions:**
-- Run NeXroll as administrator
-- Check folder permissions
-- Use different storage location
-- Check disk space
-
-### Path Mapping Errors
-
-**Symptoms:** "Path translation failed" messages.
-
-**Solutions:**
-- Verify path mapping syntax
-- Use "Test Translation" feature
-- Check case sensitivity (Windows is case-insensitive)
-- Ensure destination paths exist on Plex server
-
-## Database Issues
-
-### Database Corruption
-
-**Symptoms:** Application crashes with database errors.
-
-**Solutions:**
-- Backup current database
-- Check database file integrity
-- Restore from backup if available
-- Reinitialize database (last resort)
-
-### Migration Errors
-
-**Symptoms:** Errors during version upgrades.
-
-**Solutions:**
-- Check migration logs
-- Manually run schema updates
-- Restore from backup
-- Contact support with error details
-
-## Logging and Diagnostics
-
-### Enable Debug Logging
-
-To get more detailed logs:
-
-1. Check default log locations:
-   - Service: `%ProgramData%\NeXroll\logs\service.log`
-   - App: `%ProgramData%\NeXroll\logs\app.log`
-   - Tray: `%ProgramData%\NeXroll\logs\tray.log`
-
-2. Use diagnostics endpoints:
-   - `GET /system/db-introspect` - Database schema info
-   - `GET /system/paths` - Path and permission info
-   - `GET /diagnostics/bundle` - Download full diagnostics ZIP
-
-### Common Log Messages
-
-- **"FFmpeg not found"**: Install FFmpeg
-- **"Path mapping failed"**: Check path mappings
-- **"Connection timeout"**: Check network connectivity
-- **"Permission denied"**: Run as administrator or check permissions
+1. **Check hidden icons**: Click the arrow in system tray
+2. **Verify tray app is running**: Check Task Manager
+3. **Restart tray app**: From Start Menu or reinstall
 
 ## Getting Help
 
-If these solutions don't resolve your issue:
+### Collect Logs
 
-1. Gather diagnostics using `/diagnostics/bundle`
-2. Check GitHub Issues for similar problems
-3. Include relevant log excerpts
-4. Describe your environment (OS, Plex/Jellyfin version, etc.)
+**Docker:**
+```bash
+docker logs nexroll > nexroll-logs.txt 2>&1
+```
 
-## Prevention
+**Windows:**
+Logs are in: `%ProgramData%\NeXroll\logs`
 
-To avoid common issues:
+### Report Issues
 
-- Keep NeXroll updated
-- Regularly backup your database and preroll files
-- Test configurations before applying to production
-- Monitor logs for early warning signs
-- Use stable network connections
+1. Check [existing issues](https://github.com/JFLXCLOUD/NeXroll/issues)
+2. Include:
+   - NeXroll version
+   - Deployment type (Docker/Windows)
+   - Relevant logs
+   - Steps to reproduce
+
+### Community Support
+
+- [GitHub Issues](https://github.com/JFLXCLOUD/NeXroll/issues)
+- [GitHub Discussions](https://github.com/JFLXCLOUD/NeXroll/discussions)
