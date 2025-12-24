@@ -1,82 +1,187 @@
-# Installation
+# Installation Guide
 
-This page covers how to download and install NeXroll on Windows.
-
-## Download
-
-Download the latest `NeXroll_Installer.exe` from the [GitHub Releases](https://github.com/JFLXCLOUD/NeXroll/releases) page.
+This guide covers installing NeXroll on different platforms.
 
 ## System Requirements
 
-- Windows 10/11 x64
-- FFmpeg for thumbnail generation (can be installed via the installer)
-- Network access to your Plex or Jellyfin server
-- No Python required on user machines
+- **Plex Media Server** or **Jellyfin** (with Local Intros plugin)
+- Network access between NeXroll and your media server
+- Storage space for preroll videos
 
-## Installation Steps
+## Installation Options
 
-1. **Run the Installer**
-   - Double-click `NeXroll_Installer.exe`
-   - Administrator privileges are recommended
+| Platform | Recommended For |
+|----------|-----------------|
+| [Docker](#docker) | Most users, servers, NAS devices |
+| [Windows](#windows) | Windows desktop users |
+| [Python](#python-manual) | Developers, advanced users |
 
-2. **Choose Installation Options**
-   - **Install Location**: Default is `C:\Program Files\NeXroll`
-   - **Preroll Storage Directory**: Choose where to store preroll videos (can be on any drive)
+---
 
-3. **Select Optional Components**
-   - **Install as Windows Service** (`NeXrollService`): Allows NeXroll to run in the background
-   - **Plex Stable Token Setup**: Runs the token setup helper
-   - **Start with Windows**: Adds the tray app to startup
-   - **Install FFmpeg via winget**: Required for thumbnail generation
-   - **Windows Firewall Rule**: Allows inbound TCP connections on port 9393
+## Docker
 
-4. **Complete Installation**
-   - The installer will create Start Menu shortcuts and a desktop shortcut
-   - After installation, you can access NeXroll from the Start Menu or desktop
+Docker is the easiest and recommended installation method.
 
-## What's Installed
+### Quick Start
 
-After installation, you'll have:
+```bash
+docker run -d \
+  --name nexroll \
+  -p 9393:9393 \
+  -v ./nexroll-data:/app/data \
+  -v /path/to/prerolls:/prerolls \
+  jbrns/nexroll:latest
+```
 
-- `NeXroll.exe` — The main web application (FastAPI + bundled frontend)
-- `NeXrollService.exe` — Optional Windows Service wrapper
-- `NeXrollTray.exe` — System tray app with quick actions
-- `setup_plex_token.exe` — Helper to obtain a stable Plex token
+### Docker Compose
 
-Start Menu shortcuts are created for:
-- NeXroll
-- NeXroll Tray
-- Uninstall NeXroll
+```yaml
+version: '3.8'
+services:
+  nexroll:
+    image: jbrns/nexroll:latest
+    container_name: nexroll
+    ports:
+      - "9393:9393"
+    volumes:
+      - ./nexroll-data:/app/data
+      - /path/to/prerolls:/prerolls
+    restart: unless-stopped
+```
+
+See the [Docker Setup](Docker) guide for detailed configuration options.
+
+---
+
+## Windows
+
+### Windows Installer
+
+1. Download the latest installer from [GitHub Releases](https://github.com/jbrfrn/NeXroll/releases)
+2. Run `NeXroll-Setup.exe`
+3. Follow the installation wizard
+4. Launch NeXroll from the Start Menu
+
+### Windows Service (Optional)
+
+To run NeXroll as a background service:
+
+1. Open the NeXroll installation folder
+2. Run `install-service.bat` as Administrator
+3. The service starts automatically on boot
+
+### System Tray App
+
+The installer includes a system tray application:
+- Right-click the tray icon for quick access
+- Start/stop the server
+- Open the web interface
+
+---
+
+## Python (Manual)
+
+For developers or advanced users who want to run from source.
+
+### Prerequisites
+
+- Python 3.10 or higher
+- pip (Python package manager)
+- Git (optional, for cloning)
+
+### Installation Steps
+
+```bash
+# Clone the repository
+git clone https://github.com/jbrfrn/NeXroll.git
+cd NeXroll
+
+# Create virtual environment (recommended)
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# or: venv\Scripts\activate  # Windows
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run NeXroll
+cd NeXroll/backend
+python main.py
+```
+
+### Running as a Service (Linux)
+
+Create a systemd service file `/etc/systemd/system/nexroll.service`:
+
+```ini
+[Unit]
+Description=NeXroll Preroll Manager
+After=network.target
+
+[Service]
+Type=simple
+User=your-user
+WorkingDirectory=/path/to/NeXroll/NeXroll/backend
+ExecStart=/path/to/venv/bin/python main.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start:
+```bash
+sudo systemctl enable nexroll
+sudo systemctl start nexroll
+```
+
+---
+
+## Unraid
+
+NeXroll is available in Unraid Community Applications.
+
+1. Go to **Apps** in Unraid
+2. Search for "NeXroll"
+3. Click **Install**
+4. Configure paths and ports
+5. Click **Apply**
+
+See [Docker Setup](Docker#unraid) for Unraid-specific configuration.
+
+---
 
 ## Post-Installation
 
-After installation:
+After installing:
 
-1. Open NeXroll from the Start Menu or desktop shortcut
-2. Visit http://localhost:9393 in your web browser
-3. Proceed to [[Getting Started]] for initial setup
+1. Open NeXroll at `http://localhost:9393` (or your server's IP)
+2. Go to **Connect** tab
+3. Connect to your Plex or Jellyfin server
+4. Configure [Path Mappings](Path-Mappings) if needed
+5. Start adding prerolls!
 
-## Upgrade
+## Updating
 
-To upgrade NeXroll:
+### Docker
+```bash
+docker pull jbrns/nexroll:latest
+docker stop nexroll
+docker rm nexroll
+# Re-run your docker run command
+```
 
-1. Download the newer `NeXroll_Installer.exe`
-2. Run it over the existing installation
-3. Your configured preroll storage path and data are preserved
+### Windows
+Download and run the latest installer - it will update your existing installation.
 
-## Uninstall
+### Python
+```bash
+git pull
+pip install -r requirements.txt --upgrade
+```
 
-To uninstall NeXroll:
+## Next Steps
 
-- Use "Uninstall NeXroll" from the Start Menu
-- Or go to Settings → Apps → Apps & features → NeXroll → Uninstall
-
-**Note**: The uninstaller removes the service and shortcuts, but your preroll storage directory is not deleted.
-
-## Troubleshooting Installation
-
-- If the installer fails, try running as administrator
-- Ensure no antivirus software is blocking the installation
-- Check that winget is available if installing FFmpeg
-
-For more troubleshooting, see [[Troubleshooting]].
+- [Getting Started](Getting-Started) - First-time setup walkthrough
+- [Docker Setup](Docker) - Detailed Docker configuration
+- [Configuration](Configuration) - All configuration options
