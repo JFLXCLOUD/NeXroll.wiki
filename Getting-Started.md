@@ -1,121 +1,130 @@
 # Getting Started
 
-This guide will help you get NeXroll up and running after installation.
+Welcome to NeXroll! This guide walks you through setting up NeXroll for the first time.
 
-## Accessing NeXroll
+## Step 1: Install NeXroll
 
-After installation:
+If you haven't installed NeXroll yet, see the [Installation Guide](Installation).
 
-1. Open NeXroll from the Start Menu or desktop shortcut
-2. Open your web browser and navigate to **http://localhost:9393**
+Once installed, open NeXroll in your browser:
+- **Local**: `http://localhost:9393`
+- **Remote**: `http://your-server-ip:9393`
 
-## First-Time Setup
+## Step 2: Connect to Your Media Server
 
-### 1. Connect to Your Media Server
+### Connecting to Plex
 
-NeXroll supports both Plex and Jellyfin. You can only connect to one server at a time.
+1. Go to the **Connect** tab
+2. Enter your **Plex URL** (e.g., `http://192.168.1.100:32400`)
+3. Enter your **Plex Token**
+   - Find your token: Open Plex Web → View XML → Look for `X-Plex-Token` in the URL
+   - Or use the [Plex Token Finder](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/)
+4. Click **Test Connection**
+5. If successful, click **Save**
 
-#### Connecting to Plex
+### Connecting to Jellyfin
 
-- Navigate to the **Connect** page
-- Choose **Plex** as the server type
-- Select one of the connection methods:
+1. Go to the **Connect** tab
+2. Enter your **Jellyfin URL** (e.g., `http://192.168.1.100:8096`)
+3. Enter your **API Key**
+   - In Jellyfin: Dashboard → API Keys → Create
+4. Click **Test Connection**
+5. If successful, click **Save**
 
-  **Method 1: URL and Token**
-  - Enter your Plex server URL (e.g., `http://192.168.1.100:32400`)
-  - Enter your Plex token (get this from Plex Web → Settings → General → Advanced → Authentication Token)
+**Note**: Jellyfin requires the [Local Intros plugin](https://github.com/dkanada/jellyfin-plugin-intros) for preroll support.
 
-  **Method 2: Stable Token (Recommended)**
-  - Click "Get Stable Token"
-  - This runs `setup_plex_token.exe` which provides a persistent token
-  - The token will work across different machines and networks
+## Step 3: Configure Path Mappings
 
-- Click **Connect**
+If NeXroll and your media server see files at different paths (common with Docker), set up path mappings:
 
-#### Connecting to Jellyfin
+1. Go to **Settings → Path Mappings**
+2. Add a mapping:
+   - **NeXroll Path**: Where NeXroll sees prerolls (e.g., `/prerolls`)
+   - **Plex Path**: Where Plex sees the same files (e.g., `/media/prerolls`)
+3. Click **Save**
 
-- Navigate to the **Connect** page
-- Choose **Jellyfin** as the server type
-- Enter your Jellyfin server URL (e.g., `http://192.168.1.100:8096`)
-- Enter your Jellyfin API key (found in Jellyfin Dashboard → Advanced → API Keys)
-- Click **Connect**
+See [Path Mappings](Path-Mappings) for detailed examples.
 
-### 2. Upload Your First Preroll
+## Step 4: Add Your Prerolls
 
-1. Go to the **Prerolls** page
-2. Click **Upload Prerolls**
-3. Select one or more video files
-4. Fill in metadata:
-   - **Title**: Name of the preroll
-   - **Description**: Optional description
-   - **Tags**: Keywords for organization
-   - **Primary Category**: Choose or create a category
+### Upload Prerolls
+
+1. Go to the **Prerolls** tab
+2. Click **Upload**
+3. Select video files (MP4, MKV, etc.)
+4. Optionally assign to a category
 5. Click **Upload**
 
-**Note**: FFmpeg must be installed for automatic thumbnail generation. If thumbnails don't appear, install FFmpeg via the installer or manually.
+### Organize with Categories
 
-### 3. Create Categories
+Categories help organize prerolls by theme:
 
-Categories help organize your prerolls:
+1. Go to the **Categories** tab
+2. Click **New Category**
+3. Enter a name (e.g., "Christmas", "Halloween", "General")
+4. Save the category
+5. Assign prerolls to categories
 
-1. Go to the **Categories** page
-2. Click **Create Category**
-3. Enter a name (e.g., "Default", "Halloween", "Christmas")
-4. Optionally set date ranges for seasonal categories
-5. Click **Create**
+## Step 5: Apply Prerolls
 
-**Holiday Presets**: Use the "Initialize Holiday Presets" button to quickly create common holiday categories with appropriate date ranges.
+### Quick Apply (Manual)
 
-### 4. Apply a Category to Plex
+Apply a category's prerolls to Plex immediately:
 
-1. Go to the **Categories** page
+1. Go to **Categories**
 2. Find your category
-3. Click **Apply to Plex**
-4. NeXroll will set this category as the preroll sequence in Plex
+3. Click **Apply to Plex** (or Jellyfin)
 
-For Jellyfin, categories are applied differently - they create playlists that can be set as prerolls.
+Plex will now use those prerolls!
 
-### 5. Set Up Scheduling (Optional)
+### Scheduled (Automatic)
 
-For automated preroll rotation:
+Set up schedules to automatically change prerolls:
 
-1. Go to the **Schedules** page
-2. Click **Create Schedule**
+1. Go to **Schedules**
+2. Click **New Schedule**
 3. Configure:
-   - **Name**: Schedule name
-   - **Category**: Which category to use
-   - **Date/Time Range**: When this schedule is active
-   - **Recurrence**: Daily, weekly, etc.
-4. Set a **Fallback Category** for when no schedule is active
-5. Click **Create**
+   - **Name**: "Christmas 2024"
+   - **Category**: Select the category
+   - **Date Range**: Dec 1 - Dec 25
+   - **Mode**: Exclusive or Blend
+4. Save the schedule
 
-## Basic Usage
+NeXroll automatically applies the right prerolls based on your schedules.
 
-### Managing Prerolls
+## Step 6: Verify It Works
 
-- **View**: Switch between Grid and List views
-- **Edit**: Click the edit button on a preroll to modify metadata
-- **Delete**: Remove prerolls you no longer need
-- **Bulk Operations**: Select multiple prerolls for batch category changes
+1. Open Plex and play any movie
+2. Your preroll should play before the movie starts
 
-### Monitoring
+If it doesn't work:
+- Check [Troubleshooting](Troubleshooting)
+- Verify path mappings
+- Ensure Plex can access the preroll files
 
-- **Dashboard**: Overview of your library, storage usage, and active schedules
-- **Logs**: Check `%ProgramData%\NeXroll\logs` for detailed logs
-- **Scheduler Status**: Real-time status of active schedules
+## What's Next?
 
-## Next Steps
+Now that you're set up, explore more features:
 
-- Explore [[Configuration]] for advanced settings
-- Learn about [[System Tray]] and [[Windows Service]] for background operation
-- Check out [[Docker]] if you prefer containerized deployment
-- Refer to [[API Documentation]] for programmatic access
+- **[Sequences](Sequences)** - Build custom preroll playlists with random selection
+- **[Scheduling](Scheduling)** - Automate preroll changes for holidays and seasons
+- **[Sharing Sequences](Sharing-Patterns)** - Export and share your sequences
+- **[Configuration](Configuration)** - All settings and options
 
-## Troubleshooting
+## Quick Tips
 
-If you encounter issues:
+### Keep Prerolls Short
+- 10-30 seconds is ideal
+- Max 2-3 prerolls per viewing
 
-- Ensure your media server is running and accessible
-- Verify network connectivity between NeXroll and your server
-- Check the logs in `%ProgramData%\NeXroll\logs`
-- See [[Troubleshooting]] for common issues and solutions
+### Use Descriptive Names
+- Name prerolls clearly: `Christmas_Snow_2024.mp4`
+- Makes organizing easier
+
+### Test Before Holidays
+- Set up schedules early
+- Test that prerolls play correctly
+
+### Back Up Your Config
+- Export your sequences regularly
+- Especially before major changes
