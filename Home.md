@@ -1,103 +1,86 @@
-# NeXroll Wiki
+# Home
 
-<div align="center">
-  <img src="https://github.com/JFLXCLOUD/NeXroll/blob/main/NeXroll/frontend/NeXroll_Logo_WHT.png?raw=true" alt="NeXroll Logo" width="500"/>
-  <br>
-</div>
+![NeXroll Logo](https://github.com/JFLXCLOUD/NeXroll/raw/main/NeXroll/frontend/NeXroll_Logo_WHT.png?raw=true)
 
----
+**NeXroll** is a modern preroll management system for Plex and Jellyfin with a beautiful web UI, powerful scheduling, and seamless media server integration.
 
-**NeXroll** is a Windows-ready preroll management system for Plex and Jellyfin with a modern web UI, an optional Windows Service, and a lightweight system tray app. All executables are self‑contained (no Python required on user machines), and a single installer configures everything end‑to‑end.
+**Web UI**: http://localhost:9393
 
-**Web UI:** http://localhost:9393
+## 🚀 What's New in v1.9.6
 
----
+- **Timezone Fix**: Schedules now correctly use local time instead of UTC
+- **Calendar Improvements**: Better display of exclusive vs. blend schedules with proper conflict detection
+- **Holiday Browser**: Browse and download community prerolls directly from the app
+- **ARM64 Support**: Docker images now support Raspberry Pi, Apple Silicon, and ARM servers
+- **Security Updates**: Updated all Python dependencies to latest secure versions
 
-## Main Features
+## ✨ Key Features
 
-- **Preroll Management**
-  - Upload multiple preroll videos with metadata
-  - Automatic thumbnail generation (FFmpeg)
-  - Tags and multi‑category assignment with improved multi‑select workflow
+### Preroll Management
+- Upload multiple preroll videos with metadata and tags
+- Automatic thumbnail generation (FFmpeg)
+- Bulk operations and multi-select workflow
+- Map existing preroll folders without moving files
 
-- **Categories & Holiday Presets**
-  - Organize your library by categories (Default, Halloween, Christmas, etc.)
-  - One‑click Holiday Presets initializer creates per‑holiday categories and date ranges
-  - Apply a category to Plex as a preroll sequence
+### Smart Scheduling
+- **Date Ranges**: Set start/end dates for seasonal prerolls
+- **Time Restrictions**: Limit schedules to specific hours (e.g., 10pm-3am for mature content)
+- **Exclusive Mode**: One schedule takes over completely
+- **Blend Mode**: Multiple schedules combine their prerolls
+- **Win/Lose Logic**: Control which schedule wins during overlaps
+- **Fallback Category**: Default prerolls when no schedule is active
 
-- **Scheduling**
-  - Flexible schedules with date/time ranges and recurrence
-  - Optional fallback category when no schedule is active
-  - Real‑time scheduler status
+### Calendar Visualization
+- **Year View**: See your entire preroll schedule at a glance
+- **Month/Week Views**: Detailed daily breakdowns
+- **Conflict Detection**: Visual indicators for overlapping schedules
+- **Today Indicator**: Always know what's currently active
 
-- **UI Enhancements**
-  - Sticky top navigation bar for persistent access to Dashboard, Schedules, Categories, Settings, and Plex
-  - Pagination for Prerolls: default 20 per page, adjustable up to 50
-  - Multi-select with bulk primary category update/move
-  - Inline category creation directly from Upload and Edit Preroll
-  - Storage usage card on the Dashboard showing total preroll storage used
-  - Long preroll title handling so Edit/Delete buttons remain visible in Grid and List views
+### Holiday Presets
+- 32 built-in holiday presets (Halloween, Christmas, Valentine's Day, etc.)
+- One-click initialization creates categories and date ranges
+- Holiday Browser to download community prerolls
 
-- **Media Server Integration**
-  - Connect via the Connect page with Plex or Jellyfin; one‑server‑at‑a‑time model with clear conflict/none guards
-  - **Plex:** Connect via URL/token or Stable Token (persistent); status monitoring and quick Apply‑to‑Plex actions
-  - **Jellyfin:** Category Apply/Remove operations with plan summary; no global preroll. 
-  — Must have “Local Intros” plugin installed in Jellyfin.
+### Media Server Integration
+- **Plex**: Direct API integration with path translation support
+- **Jellyfin**: Category-based preroll management (requires Local Intros plugin)
+- Secure credential storage with encryption
 
-- **Windows Experience**
-  - One‑click installer with optional Windows Service and System Tray app
-  - "Start with Windows," Firewall rule (TCP 9393), and FFmpeg installation via winget
-  - Self‑contained executables (no Python required on user machines)
+### Deployment Options
+- **Windows Installer**: One-click setup with optional Windows Service and System Tray
+- **Docker**: Official images for AMD64 and ARM64
+- **Unraid**: Community Applications template available
 
-- **Observability & Storage**
-  - Logs under `%ProgramData%\NeXroll\logs`
-  - SQLite database storage under `%ProgramData%\NeXroll`
+## 📦 Installation
 
-- **API**
-  - REST API with interactive docs at http://localhost:9393/docs
+### Windows
+Download the latest installer from [Releases](https://github.com/JFLXCLOUD/NeXroll/releases)
 
-## External Mapping and Path Translation (Plex)
+### Docker
+```bash
+docker pull jbrns/nexroll:latest
+```
 
-NeXroll supports indexing existing preroll directories without moving files and translating paths so Plex always receives Plex‑friendly locations.
+### Unraid
+Search for "NeXroll" in Community Applications
 
-- **Map Existing Preroll Folder (No Move)**
-  - Settings → "Map Existing Preroll Folder" lets you index an existing local or UNC directory directly.
-  - Supports recursive scanning, extension filters, optional thumbnail generation, and tags.
-  - Use Dry Run first to preview counts; then Apply to create entries.
-  - Files are marked managed=false, which protects them from on‑disk moves/deletes when you edit metadata or change primary category.
+## 📚 Quick Links
 
-- **UNC/local → Plex path mappings**
-  - Settings → "UNC/Local → Plex Path Mappings" lets you define prefix pairs:
-    - Example (Plex on Windows): `\\NAS\PreRolls → Z:\PreRolls`
-    - Example (Plex on Linux): `\\NAS\PreRolls → /mnt/nas/PreRolls`
-  - Longest‑prefix wins; on Windows, source matching is case‑insensitive. The separator is inferred from the destination prefix.
-  - Translation is applied automatically by both "Apply to Plex" and the Scheduler (shuffle and playlist).
-  - Use "Test Translation" to validate outputs before applying categories to Plex.
+- [Installation Guide](https://github.com/JFLXCLOUD/NeXroll/wiki/Installation)
+- [Getting Started](https://github.com/JFLXCLOUD/NeXroll/wiki/Getting-Started)
+- [Docker Setup](https://github.com/JFLXCLOUD/NeXroll/wiki/Docker)
+- [Configuration](https://github.com/JFLXCLOUD/NeXroll/wiki/Configuration)
+- [Scheduling Guide](https://github.com/JFLXCLOUD/NeXroll/wiki/Scheduling)
+- [Path Mappings](https://github.com/JFLXCLOUD/NeXroll/wiki/Path-Mappings)
+- [API Documentation](https://github.com/JFLXCLOUD/NeXroll/wiki/API-Documentation)
+- [Troubleshooting](https://github.com/JFLXCLOUD/NeXroll/wiki/Troubleshooting)
 
----
-
-## Quick Links
-
-- [[Installation]]
-- [[Getting Started]]
-- [[Configuration]]
-- [[API Documentation]]
-- [[Troubleshooting]]
-- [[Docker]]
-- [[Building from Source]]
-- [[System Tray]]
-- [[Windows Service]]
-
----
-
-## Support
+## 💖 Support
 
 If NeXroll is helpful, consider supporting ongoing development:
 
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Me-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/j_b__)
+[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/j_b__)
 
----
+## 📄 License
 
-## License
-
-MIT. Third‑party components remain under their respective licenses.
+MIT License. See [LICENSE](https://github.com/JFLXCLOUD/NeXroll/blob/main/LICENSE) for details.
