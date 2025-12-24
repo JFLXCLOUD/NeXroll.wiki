@@ -3,18 +3,21 @@
 ### Getting Started
 
 * [Home](Home)
-* [Installation](Home#installation)
-* [Docker](Docker)
+* [Installation Guide](Installation)
+* [Getting Started](Getting-Started)
+* [Docker Setup](Docker)
+* [Configuration](Configuration)
 
 ### Features
 
 * [Sequences](Sequences)
-* [Scheduling](Scheduling)
+* [Scheduling Guide](Scheduling)
 * [Path Mappings](Path-Mappings)
-* [Sharing Patterns](Sharing-Patterns)
+* [Sharing Sequences](Sharing-Patterns)
 
 ### Reference
 
+* [API Documentation](API)
 * [Troubleshooting](Troubleshooting)
 * [FAQ](Troubleshooting#faq)
 
