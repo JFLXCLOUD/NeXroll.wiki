@@ -253,6 +253,80 @@ Windows services may not access network shares.
 - **Windows**: Install FFmpeg and ensure it's in PATH
 - **Manual**: Run `ffmpeg -version` to verify installation
 
+## Preroll Library Issues
+
+### Recovering a Deleted Preroll File
+
+Removing a preroll leaves its file alone unless you explicitly ticked **Also
+delete the video file from disk**. If you did, the file was moved to a
+recoverable trash rather than erased, and is kept for 30 days by default
+(`NEXROLL_TRASH_RETENTION_DAYS` to change it, `0` to keep them indefinitely).
+
+**In the UI** — open **Library > Trash**, find the file, and click **Restore**.
+It goes back to its original path and is re-indexed in your library. The same
+page can erase a single entry, empty the trash, or clear only expired files.
+
+If an entry shows *Original location unknown* its restore button is disabled:
+NeXroll lost the record of where the file came from, so move it back by hand
+using the steps below.
+
+**Via the API** — useful for scripting or bulk recovery:
+
+```bash
+curl http://localhost:9393/prerolls/trash
+curl -X POST http://localhost:9393/prerolls/trash/{entry_id}/restore
+```
+
+Restoring puts the file back at its original path and re-indexes it in the
+library.
+
+**By hand** — open the `.nexroll-trash` folder inside your preroll directory:
+
+```
+<your prerolls folder>/.nexroll-trash/
+  20260818T142205Z-3f7c1e28/
+    manifest.json
+    christmas_intro.mp4
+```
+
+Each entry folder holds the file plus a `manifest.json` recording where it came
+from:
+
+```json
+{
+  "entry_id": "20260818T142205Z-3f7c1e28",
+  "original_path": "/prerolls/Holiday/christmas_intro.mp4",
+  "filename": "christmas_intro.mp4",
+  "deleted_at": "2026-08-18T14:22:05Z",
+  "size_bytes": 25000000
+}
+```
+
+Move the video back to its `original_path`, then run a library scan to re-index
+it.
+
+**Notes:**
+- The trash lives inside the preroll library so deleting is a same-volume
+  rename, not a copy across a network share.
+- The library scanner skips the folder, so trashed files are never re-indexed
+  while they sit there.
+- If the file is past its retention window it may already have been purged by a
+  scan. Restore from a backup instead.
+
+### A Removed Preroll Keeps Coming Back After a Scan
+
+As of 2.1.0 it should not. Removing a preroll while keeping its file on disk
+adds it to an ignore list so the next scan does not re-import it.
+
+If one still reappears, check the list and clear the entry if it is wrong:
+
+```bash
+curl http://localhost:9393/prerolls/ignored
+curl -X DELETE http://localhost:9393/prerolls/ignored/{id}
+```
+
+Re-importing the file deliberately clears its entry automatically.
+
 ## UI Issues
 
 ### Page Not Loading
@@ -294,6 +368,50 @@ New-NetFirewallRule -DisplayName "NeXroll" -Direction Inbound -Port 9393 -Protoc
 1. **Check hidden icons**: Click the arrow in system tray
 2. **Verify tray app is running**: Check Task Manager
 3. **Restart tray app**: From Start Menu or reinstall
+
+## System Page
+
+**Settings → System** is where you check what NeXroll thinks about itself before reporting a problem.
+
+### Version and scheduler
+
+Shows the running version, whether the scheduler thread is alive, the active theme, and NeXroll's install directory. **Show Resolved Paths** prints exactly which folders this install is using for the database, prerolls and thumbnails — worth checking first whenever something is "missing".
+
+### Dependencies
+
+Every external component NeXroll relies on, with its detected version:
+
+| Component | Used for |
+|-----------|----------|
+| Python | The backend runtime |
+| FFmpeg | Video processing and preroll generation |
+| FFprobe | Reading duration, resolution and codec |
+| yt-dlp | YouTube and trailer downloads (NeX-Up) |
+| Deno | JavaScript runtime used during YouTube extraction |
+| PO-token provider | Mints Proof-of-Origin tokens so trailer downloads are not blocked |
+
+A red entry means that feature will not work. Use **Re-check dependencies** after installing something, rather than restarting.
+
+**yt-dlp is bundled in the Windows build.** Updating yt-dlp yourself will not affect NeXroll — use the **Update yt-dlp** button on this page instead. A stale bundled copy is a common cause of trailers failing to download.
+
+**The PO-token provider shows an Install button even though it is installed.**
+Fixed in 2.2.0-beta.5. If the install itself fails with an npm `ENOENT` about a missing `package.json`, the provider folder was left in a broken state by an earlier attempt; from 2.2.0-beta.5 pressing Install repairs it automatically.
+
+### Diagnostics
+
+**Download Diagnostics** produces a bundle with logs, versions, resolved paths and dependency state — with credentials removed. Attach it to a GitHub issue; it answers most of the questions a maintainer would otherwise have to ask.
+
+### Updates
+
+Set how often NeXroll checks for a new version, and whether pre-releases count. **Check for Updates** runs it immediately and reports what it found.
+
+### Danger zone
+
+**Factory reset** empties the database and clears saved connections, returning the install to first-run setup. It can optionally delete downloaded trailers, uploaded prerolls and the PO-token provider from disk. This cannot be undone — take a backup first. See [Backup and Restore](Backup-and-Restore).
+
+To walk through setup again *without* resetting anything, use **Run Setup Wizard** on this page instead.
+
+---
 
 ## Getting Help
 

@@ -269,7 +269,7 @@ Each schedule has these options (configured in the Schedules tab):
 | **Start/End Time** | Optional time restriction (24-hour format) |
 | **Exclusive** | When active, only this schedule's prerolls play |
 | **Blend** | Combine with other active schedules |
-| **Priority** | Higher priority wins during overlap (1-10) |
+| **Priority** | 1-10; the higher priority number wins during overlap |
 | **Use Sequence** | Use a saved sequence instead of a category |
 | **Fallback Category** | Default prerolls when this schedule ends |
 | **Enabled** | Toggle schedule on/off |
