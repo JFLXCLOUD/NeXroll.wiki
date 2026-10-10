@@ -619,6 +619,15 @@ Content-Type: application/json
 
 Filler types: `category`, `sequence`, `coming_soon`
 
+### Playback Guard
+
+```http
+GET /settings/playback-guard              # {"minutes": 20, "max_minutes": 120}
+PUT /settings/playback-guard?minutes=10   # 0 turns the guard off
+```
+
+How long a newly started Plex movie holds back a preroll change (see [Playback Guard](Configuration#playback-guard-plex)). `GET /scheduler/status` reports a waiting change as `waiting_for_playback`, with `since`, `seconds`, `context` and `window_minutes`.
+
 ---
 
 ## Path Mappings
@@ -816,6 +825,8 @@ Content-Type: application/json
 GET /nexup/settings                    # Get NeX-Up settings
 PUT /nexup/settings                    # Update NeX-Up settings
 ```
+
+`trailer_language` takes a TMDB language code (`en`, `fr-FR`, `fr-CA`, `de-DE`, `es-ES`, `es-MX`, ...); `GET` lists the choices as `trailer_languages`. `trailer_language_fallback` is `english` or `skip`. A sync reports movies skipped for having no trailer in the language as `skipped_no_language`.
 
 ### Radarr
 
