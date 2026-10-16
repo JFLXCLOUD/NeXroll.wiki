@@ -8,12 +8,17 @@ NeXroll can be run in Docker containers for easy deployment and management. Offi
 # Latest stable version
 docker pull jbrns/nexroll:latest
 
+# Latest 2.2.x release (or :2 for the latest 2.x)
+docker pull jbrns/nexroll:2.2
+
 # Specific version
-docker pull jbrns/nexroll:1.11.0
+docker pull jbrns/nexroll:2.2.6
 
 # Beta channel (pre-release features)
 docker pull jbrns/nexroll:beta
 ```
+
+`2.2` and `2` start with 2.2.6. Like `latest`, they move with each release and are rebuilt weekly with a fresh yt-dlp, while a specific version such as `2.2.6` never changes. NeXroll's 2.2.x releases can add features and update the database, so pinning to `2.2` keeps you off 2.3 but not off new features. Back up your `/data` folder before upgrading if you might want to go back. `beta` is the newest beta, or the latest stable release when no beta is newer.
 
 The same images and tags are on GitHub Container Registry as `ghcr.io/jflxcloud/nexroll`, for example `docker pull ghcr.io/jflxcloud/nexroll:latest`. Use it if Docker Hub's pull limits get in the way. Both carry the `org.opencontainers.image.source` label, so tools like Renovate find the release notes. (GHCR wasn't updated between 1.5.12 and 2.2.3.)
 
@@ -112,8 +117,25 @@ NeXroll is available in Unraid Community Applications.
 | `NEXROLL_SECRETS_DIR` | Secrets storage directory | /data |
 | `SCHEDULER_INTERVAL` | How often to check schedules (seconds) | 60 |
 | `TZ` | Timezone (important for scheduling!) | UTC |
-| `PUID` | User ID for file permissions | 99 |
-| `PGID` | Group ID for file permissions | 100 |
+| `NEXROLL_RUN_AS_PUID` | `true` runs NeXroll as `PUID`:`PGID` instead of root (see [Running as a non-root user](Docker#running-as-a-non-root-user)) | false |
+| `PUID` | User NeXroll runs as when `NEXROLL_RUN_AS_PUID` is true | 99 |
+| `PGID` | Group NeXroll runs as when `NEXROLL_RUN_AS_PUID` is true | 100 |
+
+### Running as a non-root user
+
+NeXroll runs as root inside the container unless you set
+`NEXROLL_RUN_AS_PUID=true`. Then it runs as `PUID`:`PGID` (99:100 unless
+you set them, the Unraid convention). On each start it gives that user the
+files it created as root in `/data` and in the preroll and NeX-Up folders,
+leaving files that belong to anyone else alone.
+
+- The folders you mount must be writable by that user on the host. If it
+  can't write to `/data`, NeXroll says so in the container log and keeps
+  running as root; for the preroll and NeX-Up folders it logs a warning.
+- `PUID` and `PGID` do nothing without `NEXROLL_RUN_AS_PUID`. Older templates
+  set them anyway, so the switch keeps existing installs as they are.
+- Docker's own `user:` setting also works if every mounted folder already
+  belongs to that user.
 
 ## Path Mappings (Critical for Plex/Jellyfin/Emby)
 
