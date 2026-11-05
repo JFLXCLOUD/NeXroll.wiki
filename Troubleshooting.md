@@ -113,11 +113,11 @@ If you can't access the web interface due to authentication:
 
 ### Schedules Running at Wrong Time
 
-**Cause:** Timezone mismatch (especially in Docker)
+**Cause:** NeXroll's timezone setting is not your timezone. Schedules run on the timezone in **Settings > General > Timezone**, which is UTC until someone picks one. A schedule set for 10 PM then starts at 10 PM UTC: 4 PM in Chicago, 5 PM in New York (winter). The Dashboard and Schedules pages show a notice when this setting differs from your device's timezone.
 
-**Solution:**
+**Solution:** Set **Settings > General > Timezone** to your timezone, or press **Use** on the notice. Next runs are recalculated straight away.
 
-Set the `TZ` environment variable:
+Docker's `TZ` variable doesn't change which clock schedules use, but it does set the timestamps in logs. Set it too:
 
 ```yaml
 environment:
@@ -140,7 +140,7 @@ Full list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 1. **Check Enabled toggle**: Must be ON
 2. **Verify date range**: Current date must be within range
 3. **Check time range**: If set, current time must be within range
-4. **Verify timezone**: See above
+4. **Verify timezone**: Settings > General > Timezone (see above)
 5. **Check priority/conflicts**: Higher-priority exclusive schedules may override
 
 ### Prerolls Not Updating
@@ -419,6 +419,20 @@ Fixed in 2.2.0-beta.5. If the install itself fails with an npm `ENOENT` about a 
 ### Updates
 
 Set how often NeXroll checks for a new version, and whether pre-releases count. **Check for Updates** runs it immediately and reports what it found.
+
+On Windows installs, **Install Update** installs the new version from the page (see [Configuration](Configuration#install-update-windows)).
+
+**Install Update says the update did not finish.**
+The reason is shown on the card. The full story is in `update\update.log` in the NeXroll install folder (normally `C:\Program Files\NeXroll\update\update.log`). The database was backed up first to `%ProgramData%\NeXroll\update-backups`. If NeXroll doesn't come back, run the installer from the release page by hand; it keeps your data.
+
+**"The updater did not start."**
+Task Scheduler should list a task named **NeXroll Updater**. Running the installer by hand creates it again. A group policy that only allows signed PowerShell scripts also stops it; install updates by hand on such machines.
+
+**Automatic updates never install.**
+They only run in the chosen hour, for a stable release that is at least the chosen number of days old and has its Windows installer, and they wait while something plays. app.log (Logs > App log) has an "Automatic update:" line saying why nothing was installed. A version that failed is tried again the next day.
+
+**There is no Install Update button, only Download Update.**
+The install predates Install Update (install the new version by hand once), or NeXroll runs from Docker or from source, which update their own way.
 
 ### Danger zone
 

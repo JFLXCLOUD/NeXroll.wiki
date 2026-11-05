@@ -39,6 +39,8 @@ Set your local timezone to ensure schedules activate at the correct times.
 
 **Important**: Schedules use this timezone for start/end times. If prerolls aren't activating when expected, check this setting first.
 
+Until a timezone is picked NeXroll uses UTC. The setup wizard asks on its first screen, starting from your browser's timezone. When NeXroll's timezone runs on a different clock from the device you're using, the Dashboard, My Schedules and the Schedule Calendar say so, with the time on both clocks and a **Use** button that switches NeXroll to your device's timezone (or **Keep** to hide the notice in that browser). Changing the timezone works out every schedule's next run again on the new clock straight away. The calendar's "now" line and the dashboard's next schedule follow NeXroll's clock, the one schedules run on.
+
 ### Confirmation Dialogs
 
 Control whether NeXroll asks for confirmation before deleting items.
@@ -138,6 +140,8 @@ Enable login-based access control:
 
 With login on, everything except the sign-in screen needs a login or an API key, including the preroll videos and thumbnails the Library plays. The Jellyfin and Emby plugins keep working: they use their own endpoints, with the plugin's API key when one is set.
 
+A plugin without an API key still gets its prerolls, but then anyone who can reach NeXroll can ask for them the same way. While login is on, the Jellyfin or Emby page under **Connect** and **System health** on the dashboard name each plugin that connects without a key. When NeXroll is connected to that server, **Give it a key** creates a key and saves it in the plugin's settings; otherwise create one under **Settings → API Keys** (Read Only is enough) and paste it into the plugin's settings. A later version will require the key.
+
 ### Security Features
 
 | Feature | Description |
@@ -169,6 +173,46 @@ When an update is available:
 - Shows current version vs. available version
 - Displays release notes with markdown rendering
 - Can be dismissed (persists across sessions)
+
+### Install Update (Windows)
+
+On installs made with the Windows installer, the update card on
+**Settings > System** has an **Install Update** button. NeXroll is unavailable
+for a few minutes while the update installs; movies already playing keep
+playing, and anything started in that time plays without prerolls. The page
+follows the update and reloads when the new version answers.
+
+How it works: the installer registers a **NeXroll Updater** task in Windows
+Task Scheduler. NeXroll backs up its database to
+`%ProgramData%\NeXroll\update-backups` (the newest three are kept) and starts
+the task, which runs as SYSTEM so it can install without a Windows permission
+prompt. The task only installs an official NeXroll release from GitHub that is
+newer than the one installed, after checking the installer against the SHA-256
+GitHub publishes for it. It never installs an older version, whoever starts it.
+The installer runs in update mode: your service, shortcuts, Startup entry and
+firewall rule stay as you set them. NeXroll then starts again the way it was
+running: the service if it was running, and the tray or NeXroll.exe for each
+user who had one open.
+
+With Require Login on, only admins can install updates. Docker installs update
+by pulling the new image.
+
+### Automatic updates (Windows)
+
+Where Install Update works, the update card also has **Automatic Updates**
+(off by default). Turned on, NeXroll installs a new version by itself:
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **At** | 4:00 AM | The hour to install in, on the clock schedules use (the timezone in Settings) |
+| **once a release is** | 3 days old | How long a release must be out first; a quick fix release in those days is the one that gets installed |
+
+Only stable releases are installed automatically, never pre-releases. Inside
+the chosen hour NeXroll checks every 10 minutes and waits while something is
+playing: a Plex session, or a Jellyfin/Emby playback that started within the
+hour. A version that was tried and didn't install is tried again the next day,
+not over and over. Each update backs up the database first, like Install
+Update, and shows under **Last update** on the card and in the Logs.
 
 ---
 
