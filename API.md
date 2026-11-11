@@ -209,6 +209,8 @@ POST /external/apply-category/{category_id}
 
 Immediately applies a category to Plex. Requires **full access** API key.
 
+Only the category's enabled prerolls are sent, through your path mappings. While Plex is playing the prerolls of a movie that just started, the call answers **409** with `detail.code` `"playback"` and changes nothing, because changing the list then makes Plex skip the next preroll. Retry once the movie has started, or add `?force=true` to apply anyway.
+
 ---
 
 ## Categories
@@ -268,7 +270,7 @@ DELETE /categories/{id}
 POST /categories/{id}/apply-to-plex
 ```
 
-Immediately applies the category's prerolls to Plex.
+Immediately applies the category's enabled prerolls to Plex. Answers **409** (`detail.code` `"playback"`) while Plex is playing the prerolls of a movie that just started; `?force=true` applies anyway. `POST /sequences/{id}/apply` behaves the same way.
 
 ### Get Category Prerolls
 
@@ -649,12 +651,49 @@ Content-Type: application/json
 {
   "mappings": [
     {
-      "nexroll_path": "/prerolls",
-      "plex_path": "/media/prerolls"
+      "local": "/prerolls",
+      "plex": "/media/prerolls"
     }
   ]
 }
 ```
+
+Replaces every mapping. Add `?merge=true` to keep the existing ones and replace only those with the same `local` folder.
+
+### Test a Path
+
+```http
+POST /settings/path-mappings/test
+Content-Type: application/json
+
+{"paths": ["/prerolls/Christmas/intro.mp4"], "check_plex": true}
+```
+
+Shows how each path is translated and which mapping matched; with `check_plex`, also whether Plex can open the result.
+
+### Find the Folders on Plex
+
+```http
+POST /settings/path-mappings/detect
+```
+
+What **Find it for me** runs: looks for NeXroll's folders (prerolls, NeX-Up storage outside it, Library Trailers movie folders) among the folders the Plex server can see. Returns `folders` (one result each, with `found`) and `suggestions` (the mappings needed). Nothing is saved. Send `{"local_folder": "..."}` to check one folder.
+
+### Set Mappings Up Automatically
+
+```http
+POST /settings/path-mappings/auto-setup
+```
+
+Runs the same search and saves every mapping it confirmed; a mapping for the same NeXroll folder is replaced and the others are kept. Returns the detect report plus `saved` (the mappings written), `not_found` (folders it could not find) and `working` (every folder is reachable). NeXroll calls it after Plex is connected and from the dashboard's **Fix it for me**.
+
+### Browse Plex Folders
+
+```http
+GET /plex/browse?path=/media
+```
+
+Lists a folder as the Plex server sees it (the **Browse Plex** picker). Without `path`, lists the top-level folders. Needs the Plex server owner's account.
 
 ---
 
@@ -828,7 +867,7 @@ GET /nexup/settings                    # Get NeX-Up settings
 PUT /nexup/settings                    # Update NeX-Up settings
 ```
 
-`trailer_language` takes a TMDB language code (`en`, `fr-FR`, `fr-CA`, `de-DE`, `es-ES`, `es-MX`, ...); `GET` lists the choices as `trailer_languages`. `trailer_language_fallback` is `english` or `skip`. A sync reports movies skipped for having no trailer in the language as `skipped_no_language`.
+`trailer_language` takes a TMDB language code (`en`, `fr-FR`, `fr-CA`, `de-DE`, `es-ES`, `es-MX`, ...); `GET` lists the choices as `trailer_languages`. `trailer_language_fallback` is `english` or `skip`. A sync reports movies skipped for having no trailer in the language as `skipped_no_language`. `max_storage_gb` must be more than 0 (a 400 otherwise; 0 used to be saved and read as 5 GB). `download_delay` takes 0 to 60 seconds; 0 means no wait.
 
 ### Radarr
 
@@ -859,6 +898,18 @@ POST /nexup/preroll/generate                      # Generate dynamic intro
 POST /nexup/preroll/generate-coming-soon-list      # Generate Coming Soon List video
 POST /nexup/preroll/generate-from-preview          # Generate from preview settings
 ```
+
+### Coming Soon list exclusions
+
+```http
+GET /nexup/coming-soon-list/exclusions             # Titles left off Coming Soon lists
+PUT /nexup/coming-soon-list/exclusions             # Exclude a title or put it back
+Content-Type: application/json
+
+{"kind": "movie", "tmdb_id": 1368337, "title": "The Odyssey", "excluded": true}
+```
+
+Exclusions are kept per title, whether or not NeX-Up has a trailer for it: movies by `tmdb_id`, shows by `tvdb_id` (`"kind": "show"`; every season), and by `title` when there is no id. `excluded` is required. `GET /nexup/radarr/upcoming` and `GET /nexup/sonarr/upcoming` report each title's `excluded_from_list`. The older `PUT /nexup/trailers/{id}/exclude` and `PUT /nexup/trailers/tv/{id}/exclude` still toggle the title of that trailer.
 
 ### Sync Progress
 
