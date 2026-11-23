@@ -78,6 +78,7 @@ Go to the **Settings** tab to configure:
 | **Auto-Cleanup** | Remove trailers after content releases and lands in your library | Enabled |
 | **Release Date to Use** | Which date a trailer follows: **Digital First** (default), **Digital Only** (skip movies with no digital date), **Physical First**, or **Theatrical**. Retention is measured from this date, so a trailer is never removed before the movie is out. Every sync brings the stored date up to date, so a movie that moves keeps its trailer until the new date | Digital First |
 | **Include Unmonitored** | Include unmonitored content from Radarr/Sonarr: in the syncs, on the Upcoming page and on Coming Soon lists | Disabled |
+| **TMDB API key** | Under **Metadata and automation**. Your own free key from TMDB (Settings → API). NeX-Up uses TMDB's trailer lists to find more trailers to try when Radarr's link fails, and for [trailer languages](#trailer-languages). Without a key, NeX-Up skips TMDB | Add one |
 
 
 ### Trailer languages
@@ -88,7 +89,7 @@ Radarr's trailer link is the English trailer. With a **Trailer language** set, N
 2. A trailer in the same language from another region.
 3. Otherwise, Radarr's English trailer and the other English sources, unless the fallback is **Skip the movie for now**. Skipped movies show in the sync summary and are checked again on the next sync, so they pick up a localized trailer once TMDB lists one.
 
-> **You need your own TMDB API key for this.** TMDB no longer accepts the key built into NeXroll. A key is free: create a TMDB account, request one under Settings → API, and paste the API key (v3) into **NeX-Up → Settings → Metadata and automation**. Without one, the English fallback still downloads Radarr's trailer, and **Skip the movie for now** reports that TMDB rejected the key.
+> **You need your own TMDB API key for this.** NeXroll no longer ships a key of its own (TMDB revoked the one it used). A key is free: create a TMDB account, request one under Settings → API, and paste the API key (v3) into **NeX-Up → Settings → Metadata and automation**. Without one, the English fallback still downloads Radarr's trailer, and **Skip the movie for now** reports that a TMDB key is needed.
 
 Changing the setting affects new downloads only. To replace a trailer you already have, delete it and download it again.
 
@@ -320,6 +321,8 @@ NeXroll downloads trailers from YouTube **without cookies** using a built-in **P
 
 The provider only accepts connections from the machine NeXroll runs on. **Updating from 2.2.0 or earlier on Windows:** the card shows **Update needed** and NeXroll no longer starts the old provider, because versions before 2.0.0 accepted connections from the whole network and had a security flaw reachable that way. Click **Update** once; YouTube downloads carry on as before. Docker images from 2.2.1 already include the fixed provider.
 
+When a newer provider release only carries security fixes for its dependencies (2.0.1 and 2.0.2 are such releases), the installed one keeps running and **Provider dependency** offers **Update**. On Docker, pulling the latest image updates it.
+
 Trailers download in a **Plex-friendly H.264** format so they play correctly as prerolls (older builds could grab AV1, which silently failed on Plex).
 
 > If a specific trailer is unavailable or blocked, NeX-Up offers a **pick-an-alternate-trailer** flow so you can choose a working one.
@@ -327,6 +330,8 @@ Trailers download in a **Plex-friendly H.264** format so they play correctly as 
 ## YouTube Cookies (Fallback)
 
 The PO-token provider handles most cases. If you still hit blocks (age-restricted or region-locked trailers), you can additionally supply a cookies file exported from your browser.
+
+An **age-restricted** trailer is reported as one: YouTube wants a signed-in adult account for that video, so add cookies from such an account or pick a different trailer. Earlier versions reported these as a YouTube bot block.
 
 ### Why Cookies?
 
