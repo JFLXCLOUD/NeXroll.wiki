@@ -446,7 +446,60 @@ Content-Type: multipart/form-data
 file: [binary]
 ```
 
-Returns whether a file with the same hash already exists.
+Returns whether a file with the same hash already exists. A preroll leveled on the
+Sound Correction page still matches the file it was uploaded as.
+
+### Sound Correction (loudness)
+
+Measuring and leveling prerolls (Library → Sound Correction). NeX-Up trailers and videos
+NeXroll makes are left out.
+
+```http
+GET /loudness?measure=true
+```
+
+Every preroll's loudness against the target: `target`, `counts`, `items` (one
+per preroll: `status` loud/quiet/ok/silent/unmeasured/error/missing, `lufs`,
+`difference`, `leveled`, `original_lufs`, `can_level`, `cannot_level`),
+`measuring` and the last `job`. With `measure=true` (the default) prerolls not
+measured yet are measured in the background.
+
+```http
+GET /loudness/prerolls/{preroll_id}?measure=false
+```
+
+One preroll. `measure=true` measures it first if needed.
+
+```http
+PUT /loudness/target
+Content-Type: application/json
+
+{"target": -24}
+```
+
+The target in LUFS, clamped to -31 to -14. Prerolls already leveled keep their
+level until they are leveled again.
+
+```http
+POST /loudness/level
+POST /loudness/restore
+Content-Type: application/json
+
+{"preroll_ids": [1, 2, 3]}
+```
+
+Starts leveling (or restoring the kept originals) in the background and returns
+the job. One job runs at a time: `"started": false` means another is still
+running.
+
+```http
+GET /loudness/job
+POST /loudness/job/cancel
+```
+
+The current or last job: `running`, `total`, `done`, `current`, `waiting` (set
+while a playing movie holds the file swap), `results` and `counts`. Cancel
+stops after the preroll being worked on.
 
 ---
 
@@ -491,6 +544,41 @@ Content-Type: application/json
 ```http
 DELETE /schedules/{id}
 ```
+
+### Preview When a Schedule Runs
+
+```http
+POST /schedules/preview
+Content-Type: application/json
+
+{
+  "type": "yearly",
+  "start_date": "2000-01-01T00:00",
+  "recurrence_pattern": "{\"months\":[5],\"weekDays\":[\"sunday\"],\"nthWeekdays\":[2]}",
+  "count": 2
+}
+```
+
+Works out the next runs of timing that hasn't been saved, using the same rules
+as the scheduler. Nothing is stored. Takes `type`, `start_date`, `end_date`,
+`recurrence_pattern`, `holiday_name`, `holiday_country` and `count` (1-10,
+default 5). Returns windows in NeXroll's time zone; `end` is the last minute
+that plays, `null` when it runs on with no end, and `running` marks one under
+way now:
+
+```json
+{"windows": [
+  {"start": "2027-05-09T00:00", "end": "2027-05-09T23:59", "running": false},
+  {"start": "2028-05-14T00:00", "end": "2028-05-14T23:59", "running": false}
+]}
+```
+
+Invalid timing answers 422 with the reason. Priority isn't considered: a
+higher-priority schedule can still win during these windows.
+
+In `recurrence_pattern`, `nthWeekdays` (1-5, or -1 for the last) picks which
+of each `weekDays` entry in the month counts: `"weekDays":["sunday"],"nthWeekdays":[2]`
+is the 2nd Sunday. It needs at least one weekday.
 
 ### Get Active Schedules
 
